@@ -5,7 +5,7 @@ React 19 + Vite + React Router. O back-end (Spring Boot) fica em outro repositó
 
 ## Como rodar
 
-Pré-requisito: Node.js 22 ou superior.
+Pré-requisito: Node.js 22.12 ou superior.
 
 ```bash
 npm install
@@ -19,7 +19,12 @@ A aplicação abre em `http://localhost:5173`. O back-end precisa estar rodando 
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Build de produção em `dist/` |
+| `npm test` | Roda os testes |
 | `npm run lint` | Verifica o código com ESLint |
+
+## Componentes base
+
+Antes de montar uma tela, leia [docs/COMPONENTES.md](docs/COMPONENTES.md): menu lateral, botões, campos, modais, tabelas e cores do Figma já estão prontos.
 
 ## Fluxo de trabalho
 
@@ -37,7 +42,7 @@ feat/...  ← uma branch por task, sai da develop e volta por PR
    git checkout -b fix/BUG-006-data-passada
    ```
 3. Faça commits pequenos e abra um PR para a `develop`.
-4. O PR precisa de 1 aprovação e do CI passando (build).
+4. O PR precisa de 1 aprovação e do CI passando (testes + build).
 
 ### Nome das branches
 
@@ -67,5 +72,8 @@ src/
 │       ├── hooks/    # Lógica e chamadas à API
 │       ├── services/
 │       └── styles/
-└── shared/           # Componentes e serviços usados por vários módulos
+└── shared/
+    ├── components/   # Componentes base (ver docs/COMPONENTES.md)
+    ├── services/     # api.js, supabase.js
+    └── styles/       # tokens.css (cores, espaços, fontes)
 ```
