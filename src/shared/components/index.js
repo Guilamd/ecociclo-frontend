@@ -12,3 +12,5 @@ export { DataTable } from './DataTable/DataTable';
 export { Tabs } from './Tabs/Tabs';
 export { EmptyState } from './EmptyState/EmptyState';
 export { Loading } from './Loading/Loading';
+export { EnderecoForm } from './EnderecoForm/EnderecoForm';
+export { ENDERECO_VAZIO, ESTADOS, validarEndereco } from './EnderecoForm/validarEndereco';

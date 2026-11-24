@@ -123,6 +123,32 @@ O `id` do `FormField` tem que ser igual ao do campo. Quando tem `error`, a dica 
 </FormField>
 ```
 
+## EnderecoForm — formulário de endereço
+
+Campos do Figma (nome, CEP, logradouro, número, complemento, bairro, cidade e UF). Ao completar o CEP, busca no ViaCEP e preenche o endereço. Use no Cadastro, em Gerenciar endereços e no Agendar coleta.
+
+A tela guarda o estado e valida no envio com `validarEndereco`, que devolve os erros por campo.
+
+```jsx
+import { EnderecoForm, ENDERECO_VAZIO, validarEndereco } from '../../../shared/components';
+
+const [endereco, setEndereco] = useState(ENDERECO_VAZIO);
+const [erros, setErros] = useState({});
+
+const salvar = async () => {
+  const novosErros = validarEndereco(endereco);
+  setErros(novosErros);
+  if (Object.keys(novosErros).length > 0) return;
+  await api.post('/api/enderecos', { ...endereco, usuarioId: user.id });
+};
+
+<EnderecoForm value={endereco} onChange={setEndereco} errors={erros} />
+```
+
+Se a tela tiver dois formulários de endereço ao mesmo tempo, passe `idPrefix` diferente em cada um.
+
+Regras de validação: todos os campos são obrigatórios menos o complemento; CEP com 8 dígitos; bairro e cidade sem números; número com pelo menos um dígito ou `S/N`.
+
 ## Modal — formulários em janela
 
 Fecha no ✕, no Esc e clicando fora. `size`: `sm`, `md` (padrão), `lg`.
