@@ -1,0 +1,70 @@
+.recompensa-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.recompensa-form__foto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-neutral-soft);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.recompensa-form__foto--erro {
+  border-color: var(--color-danger);
+}
+
+.recompensa-form__foto-icone {
+  display: inline-flex;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.recompensa-form__preview {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.recompensa-form__foto-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: var(--text-sm);
+}
+
+.recompensa-form__foto-texto span {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.recompensa-form__foto--erro .recompensa-form__foto-texto span {
+  color: var(--color-danger);
+}
+
+.recompensa-form__foto-acoes {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.recompensa-form__arquivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.recompensa-form__linha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
