@@ -1,661 +1,327 @@
 /* src/modules/dashboard/styles/Dashboard.css */
 
-.dashboard-main {
-  flex: 1;
-  background-color: #F8F9FA; /* Fundo cinza bem claro conforme a imagem */
-  height: 100vh;
-  overflow-y: auto;
-  font-family: var(--sans);
-}
+.doador-dashboard {
+  /* Neutros e Superfícies (Paleta Figma) */
+  --dd-bg: #F8F9FB;
+  --dd-surface: #FFFFFF;
+  --dd-table-head-bg: #EDF0F4;
+  --dd-border: #E0E3E9;
+  --dd-border-strong: #CBD7E6;
+  --dd-border-light: #E3E3E3;
 
-.dashboard-container {
-  padding: 16px 20px 40px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
+  /* Tipografia */
+  --dd-title-dark: #020817;
+  --dd-heading: #10182B;
+  --dd-ink: #172031;
+  --dd-text: #374151;
+  --dd-text-secondary: #667085;
+  --dd-text-muted: #6B7280;
+  --dd-text-subtle: #64748B;
 
-/* Top Header */
-.top-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
+  /* Marca e Ações Primárias */
+  --dd-brand-dark: #006447;
+  --dd-brand-strong: #047857;
+  --dd-primary: #10B981;
+  --dd-primary-vivid: #10B94D;
 
-.top-title-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+  /* StatCards e StatusBadges */
+  --dd-stat-points-bg: #C3CCF4;
+  --dd-stat-done-bg: #CCFBE5;
+  --dd-badge-success-bg: #D1FAE5;
+  --dd-badge-success-text: #166534;
+  --dd-stat-progress-bg: #FFF3C2;
+  --dd-stat-progress-icon: #B67000;
+  --dd-badge-warning-text: #B45309;
+  --dd-badge-danger-bg: #FEE2E2;
+  --dd-badge-danger-text: #DC0000;
 
-.top-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827; /* Preto/Cinza escuro */
-  margin: 0;
-}
-
-/* Botão pequeno de troca para o dashboard de coletor */
-.btn-switch-dashboard {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border: 1px solid #E5E7EB;
-  border-radius: 20px;
-  background: #FFFFFF;
-  color: #374151;
-  font-size: 11px;
-  font-weight: 600;
-  font-family: var(--sans);
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.btn-switch-dashboard:hover {
-  background-color: #F0FDF4;
-  border-color: #86EFAC;
-  color: #15803D;
-  transform: translateY(-1px);
-}
-
-.btn-switch-dashboard:active {
-  transform: translateY(0);
-}
-
-.icon-button {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #374151;
-  padding: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: background-color 0.2s ease;
-}
-
-.icon-button:hover {
-  background-color: rgba(0, 0, 0, 0.06);
-}
-
-/* === Popover de Notificações === */
-.notification-wrapper {
-  position: relative;
-}
-
-.notification-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 300px;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
-  border: 1px solid #E5E7EB;
-  z-index: 1000;
-  overflow: hidden;
-  animation: popoverFadeIn 0.2s ease-out;
-}
-
-@keyframes popoverFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.notification-popover-header {
-  padding: 14px 16px;
-  border-bottom: 1px solid #F3F4F6;
-}
-
-.notification-popover-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.notification-popover-body {
-  padding: 24px 16px;
-}
-
-.notification-empty {
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1040px;
+}
+
+/* Cabeçalho */
+.doador-dashboard .page-header {
+  margin-bottom: 4px;
   align-items: center;
-  gap: 8px;
-  text-align: center;
 }
 
-.notification-empty-icon {
-  color: #D1D5DB;
-}
-
-.notification-empty p {
+.doador-dashboard .page-header__eyebrow {
+  color: var(--dd-brand-dark);
   font-size: 13px;
-  color: #9CA3AF;
-  margin: 0;
+  font-weight: 700;
+  margin-bottom: 6px;
 }
 
-/* Greeting Section */
-.greeting-section {
-  margin-bottom: 24px;
-  text-align: left;
+.doador-dashboard .page-header__title {
+  color: var(--dd-title-dark);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.greeting-title {
-  font-size: 20px;
-  font-weight: 500;
-  color: #1F2937;
-  margin: 0 0 6px 0;
-  letter-spacing: -0.3px;
+.doador-dashboard .page-header__subtitle {
+  color: var(--dd-text-secondary);
+  font-size: 13.5px;
+  margin-top: 6px;
 }
 
-.greeting-subtitle {
-  font-size: 13px;
-  color: #6B7280;
-  font-weight: 400;
-  margin: 0;
-}
-
-/* Statistics section */
-.dashboard-stats {
+.dd-header-actions {
   display: flex;
+  align-items: center;
   gap: 12px;
-  width: 100%;
+  flex-wrap: wrap;
 }
 
-.stat-card {
-  flex: 1;
-  background: #FFFFFF;
-  border-radius: 14px;
-  padding: 16px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); /* Sombra bem leve igual o print */
-  border: 1px solid #E5E7EB; /* Borda bem fina e clara */
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  min-width: 110px; /* Suficiente para não apertar no desktop */
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-}
-
-.stat-icon-naked {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.stat-icon-naked.green {
-  color: #22C55E; /* Verde forte */
-}
-
-.stat-icon-naked.blue {
-  color: #3B82F6; /* Azul forte */
-}
-
-.stat-icon-naked.yellow {
-  color: #F59E0B; /* Amarelo/Laranja forte */
-}
-
-.stat-icon-naked.purple {
-  color: #A855F7;
-}
-
-.stat-info {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: left;
-}
-
-.stat-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: #6B7280; /* Cinza médio */
-  margin-bottom: 2px;
-}
-
-.stat-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-  line-height: 1.1;
-}
-
-/* === Botão Agendar Nova Coleta === */
-.btn-agendar-coleta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 14px 24px;
-  margin-top: 20px;
-  margin-bottom: 28px;
-  background: linear-gradient(135deg, #22C55E, #16A34A);
-  color: #fff;
-  border: none;
-  border-radius: 14px;
-  font-size: 15px;
-  font-weight: 600;
-  font-family: var(--sans);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);
-}
-
-.btn-agendar-coleta:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(34, 197, 94, 0.4);
-  background: linear-gradient(135deg, #16A34A, #15803D);
-}
-
-.btn-agendar-coleta:active {
-  transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(34, 197, 94, 0.3);
-}
-
-/* === Acesso provisório à tela do coletor === */
-.btn-acesso-coletor {
-  width: fit-content;
-  margin: -14px 0 24px auto;
-  padding: 9px 13px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-
-  border: 1px solid #D1FAE5;
+.dd-header-actions .btn--secondary {
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-border-strong);
+  color: var(--dd-ink);
   border-radius: 10px;
-
-  background: #F0FDF4;
-  color: #15803D;
-
-  font-size: 12px;
+  padding: 9px 16px;
+  font-size: 13px;
   font-weight: 600;
-  font-family: var(--sans);
-
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
 }
 
-.btn-acesso-coletor:hover {
-  background: #DCFCE7;
-  border-color: #86EFAC;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.12);
+.dd-header-actions .btn--secondary:hover:not(:disabled) {
+  background: var(--dd-bg);
 }
 
-.btn-acesso-coletor:active {
-  transform: translateY(0);
-  box-shadow: none;
+.dd-header-actions .btn--primary {
+  background: var(--dd-primary);
+  color: var(--dd-surface);
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.btn-acesso-coletor svg {
+.dd-header-actions .btn--primary:hover:not(:disabled) {
+  background: var(--dd-brand-strong);
+}
+
+/* Banner de erro */
+.dd-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--dd-badge-danger-bg);
+  border: 1px solid var(--dd-badge-danger-text);
+  color: var(--dd-badge-danger-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+.dd-error-banner span {
+  flex: 1;
+}
+
+/* Grid dos 3 StatCards */
+.dd-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.doador-dashboard .stat-card {
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  gap: 14px;
+  box-shadow: 0 1px 2px rgba(16, 24, 43, 0.03);
+}
+
+.doador-dashboard .stat-card > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.doador-dashboard .stat-card__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dd-text-muted);
+}
+
+.doador-dashboard .stat-card__value {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--dd-heading);
+}
+
+.doador-dashboard .stat-card__icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-/* === Seção Minhas Coletas === */
-.minhas-coletas-section {
-  margin-top: 0;
+.dd-stat-item--pontos .stat-card__icon {
+  background: var(--dd-stat-points-bg);
+  color: var(--dd-surface);
 }
 
-.minhas-coletas-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
+.dd-stat-item--concluidas .stat-card__icon {
+  background: var(--dd-stat-done-bg);
+  color: var(--dd-brand-strong);
 }
 
-.minhas-coletas-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
-  margin: 0;
+.dd-stat-item--andamento .stat-card__icon {
+  background: var(--dd-stat-progress-bg);
+  color: var(--dd-stat-progress-icon);
 }
 
-.ver-todas-btn {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  background: none;
-  border: none;
-  color: #22C55E;
-  font-size: 13px;
-  font-weight: 500;
-  font-family: var(--sans);
-  cursor: pointer;
-  padding: 4px 0;
-  transition: color 0.2s ease;
-}
-
-.ver-todas-btn:hover {
-  color: #16A34A;
-}
-
-/* === Card de Coleta === */
-.coletas-list {
+/* Seção Minhas Coletas Recentes */
+.dd-recent-section {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.coleta-card {
-  background: #fff;
-  border-radius: 14px;
-  padding: 18px;
-  border: 1px solid #E5E7EB;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.coleta-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.coleta-card-top {
+.dd-recent-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
 }
 
-.coleta-tipo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.coleta-tipo-icon {
-  color: #22C55E;
-}
-
-.coleta-tipo-text {
-  font-size: 15px;
-  font-weight: 600;
-  color: #111827;
-}
-
-/* Badges de status */
-.coleta-status {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 20px;
-  letter-spacing: 0.2px;
-}
-
-.status-agendada {
-  background-color: #FEF3C7;
-  color: #92400E;
-}
-
-.status-coletada {
-  background-color: #D1FAE5;
-  color: #065F46;
-}
-
-/* Detalhes da coleta */
-.coleta-detalhes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #F3F4F6;
-}
-
-.coleta-detalhe-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #6B7280;
-}
-
-.coleta-detalhe-item svg {
-  color: #9CA3AF;
-  flex-shrink: 0;
-}
-
-/* Rodapé do card */
-.coleta-card-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.coleta-pontos {
-  font-size: 14px;
-  font-weight: 600;
-  color: #22C55E;
-}
-
-.coleta-coletor {
-  font-size: 12px;
-  color: #9CA3AF;
-}
-
-.dashboard-error {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #B91C1C;
-  flex-wrap: wrap;
-}
-
-.dashboard-error span {
-  flex: 1;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.dashboard-error-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  border-radius: 999px;
-  padding: 9px 12px;
-  background: #DC2626;
-  color: #fff;
-  font-family: var(--sans);
-  font-size: 12px;
+.dd-recent-title {
+  margin: 0;
+  font-size: 16px;
   font-weight: 700;
-  cursor: pointer;
+  color: var(--dd-heading);
 }
 
-.dashboard-loading,
-.dashboard-empty {
-  background: #fff;
-  border: 1px dashed #D1D5DB;
+/* EmptyState (Doador - Início 1) */
+.doador-dashboard .empty-state {
+  background: var(--dd-surface);
+  border: 1px dashed var(--dd-border-strong);
   border-radius: 14px;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  color: #6B7280;
+  padding: 48px 24px;
+  gap: 10px;
 }
 
-.dashboard-loading-icon {
-  animation: dashboard-spin 1s linear infinite;
+.doador-dashboard .empty-state__icon {
+  background: transparent;
+  color: var(--dd-text-subtle);
+  padding: 0;
+  margin-bottom: 2px;
 }
 
-@keyframes dashboard-spin {
-  to { transform: rotate(360deg); }
-}
-
-.dashboard-loading p,
-.dashboard-empty p {
+.doador-dashboard .empty-state__title {
   font-size: 14px;
+  font-weight: 500;
+  color: var(--dd-text-secondary);
+}
+
+.doador-dashboard .empty-state__action .btn--primary {
+  background: var(--dd-primary);
+  color: var(--dd-surface);
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13px;
   font-weight: 600;
-  color: #111827;
 }
 
-.dashboard-empty span {
+.doador-dashboard .empty-state__action .btn--primary:hover:not(:disabled) {
+  background: var(--dd-primary-vivid);
+}
+
+/* DataTable e StatusBadge (Doador - Início 1.1) */
+.doador-dashboard .data-table {
+  background: var(--dd-surface);
+  border: 1px solid var(--dd-border);
+  border-radius: 14px;
+  overflow-x: auto;
+}
+
+.doador-dashboard .data-table th {
+  background: var(--dd-table-head-bg);
+  color: var(--dd-text-subtle);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 13px 20px;
+}
+
+.doador-dashboard .data-table td {
+  padding: 15px 20px;
+  border-top: 1px solid var(--dd-border-light);
+  color: var(--dd-text);
+  font-size: 13.5px;
+}
+
+.dd-table-material {
+  font-weight: 500;
+  color: var(--dd-ink);
+}
+
+.dd-table-date {
+  color: var(--dd-text);
+}
+
+.dd-table-points--positive {
+  font-weight: 600;
+  color: var(--dd-brand-strong);
+}
+
+.dd-table-points--empty {
+  color: var(--dd-text-subtle);
+}
+
+.doador-dashboard .data-table__footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--dd-border-light);
+  color: var(--dd-text-subtle);
   font-size: 12px;
-  color: #6B7280;
 }
 
-/* ================================================
-   Responsive adjustments
-   ================================================ */
+.doador-dashboard .badge--success {
+  background: var(--dd-badge-success-bg);
+  color: var(--dd-badge-success-text);
+}
 
-@media (max-width: 1024px) {
-  .dashboard-stats {
-    flex-wrap: wrap;
-  }
-  .stat-card {
-    flex: 1 1 calc(33.333% - 12px);
+.doador-dashboard .badge--warning {
+  background: var(--dd-stat-progress-bg);
+  color: var(--dd-badge-warning-text);
+}
+
+.doador-dashboard .badge--danger {
+  background: var(--dd-badge-danger-bg);
+  color: var(--dd-badge-danger-text);
+}
+
+/* Responsividade */
+@media (max-width: 900px) {
+  .dd-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 768px) {
-  .dashboard-main {
-    padding-bottom: 80px; /* Espaço pro menu inferior */
-  }
-  
-  .dashboard-container {
-    padding: 16px 16px 24px;
+@media (max-width: 600px) {
+  .doador-dashboard .page-header__title {
+    font-size: 24px;
   }
 
-  .top-title {
-    font-size: 16px;
+  .dd-stats-grid {
+    grid-template-columns: 1fr;
   }
 
-  .btn-switch-dashboard {
-    font-size: 10px;
-    padding: 4px 8px;
+  .dd-header-actions {
+    width: 100%;
   }
 
-  .greeting-title {
-    font-size: 18px;
-  }
-
-  .greeting-subtitle {
-    font-size: 12px;
-  }
-
-  .dashboard-stats {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 12px;
-    scroll-snap-type: x mandatory;
-    gap: 12px;
-    -webkit-overflow-scrolling: touch;
-    
-    /* Disfarçar scrollbar visualmente mantendo scroll */
-    scrollbar-width: none; 
-    -ms-overflow-style: none;
-  }
-  
-  .dashboard-stats::-webkit-scrollbar {
-    display: none;
-  }
-
-  .stat-card {
-    flex: 0 0 auto;
-    width: 30%; /* Mostra quase todos numa tela normal mobile mas dá pra arrastar */
-    min-width: 105px;
-    scroll-snap-align: center;
-    padding: 14px 12px;
-  }
-
-  .stat-label {
-    font-size: 10px;
-  }
-  
-  .stat-value {
-    font-size: 16px;
-  }
-
-  .stat-icon-naked svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  /* Botão agendar — mobile */
-  .btn-agendar-coleta {
-    font-size: 14px;
-    padding: 13px 20px;
-    margin-top: 16px;
-    margin-bottom: 24px;
-  }
-
-  /* Popover de notificações — mobile */
-  .notification-popover {
-    width: 260px;
-    right: -8px;
-  }
-
-  /* Cards de coleta — mobile */
-  .coleta-card {
-    padding: 14px;
-  }
-
-  .coleta-tipo-text {
-    font-size: 14px;
-  }
-
-  .coleta-detalhe-item {
-    font-size: 12px;
-  }
-
-  .coleta-pontos {
-    font-size: 13px;
-  }
-
-  .coleta-coletor {
-    font-size: 11px;
-  }
-
-  .btn-acesso-coletor {
-  width: 100%;
-  margin: -12px 0 22px;
-  padding: 10px 14px;
-}
-}
-
-/* Telas muito pequenas */
-@media (max-width: 360px) {
-  .notification-popover {
-    width: 240px;
-    right: -12px;
-  }
-
-  .stat-card {
-    min-width: 95px;
-    width: 28%;
-  }
-
-  .btn-agendar-coleta {
-    font-size: 13px;
-    padding: 12px 16px;
+  .dd-header-actions .btn {
+    flex: 1;
   }
 }
