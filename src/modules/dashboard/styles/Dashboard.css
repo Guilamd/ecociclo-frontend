@@ -129,6 +129,9 @@
 }
 
 .doador-dashboard .stat-card {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
   background: var(--dd-surface);
   border: 1px solid var(--dd-border);
   border-radius: 14px;
@@ -309,19 +312,46 @@
 }
 
 @media (max-width: 600px) {
+  .doador-dashboard {
+    gap: 20px;
+  }
+
+  .doador-dashboard .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .doador-dashboard .page-header__title {
     font-size: 24px;
   }
 
-  .dd-stats-grid {
-    grid-template-columns: 1fr;
-  }
-
+  .doador-dashboard .page-header__actions,
   .dd-header-actions {
     width: 100%;
   }
 
   .dd-header-actions .btn {
     flex: 1;
+    white-space: nowrap;
+  }
+
+  .dd-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .doador-dashboard .stat-card {
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .doador-dashboard .empty-state {
+    padding: 32px 16px;
+  }
+
+  .doador-dashboard .data-table th,
+  .doador-dashboard .data-table td {
+    padding: 12px 14px;
   }
 }
