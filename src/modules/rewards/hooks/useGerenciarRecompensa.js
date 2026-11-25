@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { supabase } from "../../../shared/services/supabase";
 import {
   atualizarRecompensa,
@@ -6,6 +7,7 @@ import {
   deletarRecompensa,
   listarRecompensas,
 } from "../services/recompensaService";
+import { validarFoto, validarRecompensa } from "../utils/validarRecompensa";
 
 const FORM_VAZIO = {
   nome: "",
@@ -25,8 +27,11 @@ const normalizarRecompensa = (recompensa) => ({
   quantidade: Number(recompensa.quantidade ?? 0),
   quantidadeDisponivel: Number(recompensa.quantidadeDisponivel ?? recompensa.quantidade ?? 0),
   foto: recompensa.imagem ?? "",
+  bloqueado: Number(recompensa.bloqueado ?? 0),
   ativa: recompensa.disponivel ?? true,
 });
+
+const ERRO_UPLOAD = "Não foi possível enviar a foto. Salve sem foto ou tente mais tarde.";
 
 const truncarString = (valor, limite = 255) => {
   if (!valor) return "";
@@ -92,16 +97,7 @@ export function useGerenciarRecompensa() {
   }, []);
 
   const validar = () => {
-    const e = {};
-    if (!form.nome.trim()) e.nome = "Nome é obrigatório.";
-    if (!form.descricao.trim()) e.descricao = "Descrição é obrigatória.";
-    if (!form.custoPontos || Number(form.custoPontos) <= 0) {
-      e.custoPontos = "Informe pontos válidos.";
-    }
-    if (form.quantidade === "" || Number(form.quantidade) < 0) {
-      e.quantidade = "Informe estoque válido.";
-    }
-
+    const e = validarRecompensa(form);
     setErros(e);
     return Object.keys(e).length === 0;
   };
@@ -148,7 +144,7 @@ export function useGerenciarRecompensa() {
       .upload(nomeArquivo, arquivoImagem);
 
     if (uploadError) {
-      throw uploadError;
+      throw new Error(ERRO_UPLOAD);
     }
 
     const { data } = supabase.storage.from("recompensa").getPublicUrl(nomeArquivo);
@@ -179,35 +175,44 @@ export function useGerenciarRecompensa() {
     setErro("");
 
     try {
-      const payload = await montarPayload();
+      let payload;
+      try {
+        payload = await montarPayload();
+      } catch {
+        throw new Error(ERRO_UPLOAD);
+      }
 
       if (editandoId) {
         await atualizarRecompensa(editandoId, payload);
+        toast.success("Recompensa atualizada!");
       } else {
         await criarRecompensa(payload);
+        toast.success("Recompensa cadastrada!");
       }
 
       await carregarRecompensas();
       fecharModal();
     } catch (error) {
-      setErro(normalizarErro(error));
+      const mensagem = error.message === ERRO_UPLOAD ? ERRO_UPLOAD : normalizarErro(error);
+      setErro(mensagem);
+      toast.error(mensagem);
     } finally {
       setSalvando(false);
     }
   };
 
   const handleDeletar = async (id) => {
-    const confirmou = window.confirm("Tem certeza que deseja excluir esta recompensa?");
-    if (!confirmou) return;
-
     setRemovendoId(id);
     setErro("");
 
     try {
       await deletarRecompensa(id);
       setRecompensas((prev) => prev.filter((recompensa) => recompensa.id !== id));
+      toast.success("Recompensa excluída.");
+      return true;
     } catch (error) {
-      setErro(normalizarErro(error));
+      toast.error(normalizarErro(error));
+      return false;
     } finally {
       setRemovendoId(null);
     }
@@ -215,7 +220,12 @@ export function useGerenciarRecompensa() {
 
   const handleFoto = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+
+    const erroFoto = validarFoto(file);
+    setErros((atual) => ({ ...atual, foto: erroFoto ?? undefined }));
+    if (erroFoto) return;
 
     setArquivoImagem(file);
     const reader = new FileReader();
@@ -227,6 +237,11 @@ export function useGerenciarRecompensa() {
       }));
     };
     reader.readAsDataURL(file);
+  };
+
+  const removerFoto = () => {
+    setArquivoImagem(null);
+    setForm((f) => ({ ...f, imagem: "", imagemPreview: "" }));
   };
 
   return {
@@ -241,6 +256,8 @@ export function useGerenciarRecompensa() {
     handleSalvar,
     handleDeletar,
     handleFoto,
+    removerFoto,
+    recarregar: carregarRecompensas,
     carregando,
     salvando,
     removendoId,

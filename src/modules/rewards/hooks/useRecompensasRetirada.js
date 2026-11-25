@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "../../../context/AuthContext";
 import { confirmarRetiradaRecompensa, listarResgates } from "../services/recompensaService";
 
@@ -90,13 +91,17 @@ export function useRecompensasRetirada() {
     try {
       await confirmarRetiradaRecompensa(resgateId);
       setMensagem("Retirada confirmada com sucesso.");
+      toast.success("Retirada confirmada!");
       setReloadKey((valor) => valor + 1);
+      return true;
     } catch (err) {
       const mensagemErro =
         err.response?.data?.message ||
         err.response?.data?.error ||
-        "Nao foi possivel confirmar a retirada.";
+        "Não foi possível confirmar a retirada.";
       setError(mensagemErro);
+      toast.error(mensagemErro);
+      return false;
     } finally {
       setConfirmandoId("");
     }
