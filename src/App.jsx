@@ -28,6 +28,7 @@ import GerenciarAssociacao from './modules/associacao/pages/GerenciarAssociacao.
 import ValidarColetores from "./modules/auth/pages/ValidarColetores.jsx";
 import ColetasDisponiveis from "./modules/collections/pages/ColetasDisponiveis.jsx";
 import AdminDashboard from './modules/dashboard/pages/AdminDashboard.jsx';
+import { ProtectedRoute, PublicOnlyRoute } from './shared/components';
 
 function App() {
   return (
@@ -36,33 +37,48 @@ function App() {
       <Toaster position="top-right" reverseOrder={false} />
 
       <Routes>
-        <Route path="/" element={<Login />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard-coletor" element={<ColetorDashboard />} />
-        <Route path="/admin-dashboard" element={<AdminDashboard />} />
-        <Route path="/criar-conta" element={<CriarConta />} />
-        <Route path="/perfil" element={<ProfilePage />} />
-        <Route path="/avaliar-coletor" element={<AvaliarColetor />} />
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/criar-conta" element={<CriarConta />} />
+        </Route>
+
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
-        <Route path="/novo-endereco" element={<NovoEndereco />} />
-        <Route path="/editar-perfil" element={<EditarPerfil />} />
-        <Route path="/agendar-doacao" element={<AgendarDoacao />} />
-        <Route path="/minhas-avaliacoes" element={<MinhasAvaliacoes />} />
-        <Route path="/recompensas" element={<Recompensas />} />
-        <Route path="/minhas-doacoes" element={<MinhasDoacoes />} />
-        <Route path="/minhas-coletas" element={<MinhasColetas />} />
-        <Route path="/historico" element={<Historico />} />
-        <Route path="/detalhes-coleta" element={<DetalhesColeta />} />
-        <Route path="/visualizar-rota" element={<VisualizarRota />} />
-        <Route path="/minhas-recompensas" element={<MinhasRecompensas />} />
-        <Route path="/detalhes-recompensas" element={<DetalhesRecompensa />} />
-        <Route path="/meus-enderecos" element={<MeusEnderecos />} />
-        <Route path="/gerenciar-recompensa" element={<GerenciarRecompensa />} />
-        <Route path="/gerenciar-associacao" element={<GerenciarAssociacao />} />
-        <Route path="/recompensas-retirada" element={<RecompensasRetirada />} />
-        <Route path="/validar-coletores" element={<ValidarColetores />} />
-        <Route path="/coletas-disponiveis" element={<ColetasDisponiveis />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/editar-perfil" element={<EditarPerfil />} />
+          <Route path="/meus-enderecos" element={<MeusEnderecos />} />
+          <Route path="/novo-endereco" element={<NovoEndereco />} />
+        </Route>
+
+        <Route element={<ProtectedRoute perfis={['DOADOR']} />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/agendar-doacao" element={<AgendarDoacao />} />
+          <Route path="/historico" element={<Historico />} />
+          <Route path="/minhas-doacoes" element={<MinhasDoacoes />} />
+          <Route path="/detalhes-coleta" element={<DetalhesColeta />} />
+          <Route path="/recompensas" element={<Recompensas />} />
+          <Route path="/minhas-recompensas" element={<MinhasRecompensas />} />
+          <Route path="/detalhes-recompensas" element={<DetalhesRecompensa />} />
+          <Route path="/avaliar-coletor" element={<AvaliarColetor />} />
+        </Route>
+
+        <Route element={<ProtectedRoute perfis={['COLETOR']} />}>
+          <Route path="/dashboard-coletor" element={<ColetorDashboard />} />
+          <Route path="/coletas-disponiveis" element={<ColetasDisponiveis />} />
+          <Route path="/minhas-coletas" element={<MinhasColetas />} />
+          <Route path="/visualizar-rota" element={<VisualizarRota />} />
+          <Route path="/minhas-avaliacoes" element={<MinhasAvaliacoes />} />
+        </Route>
+
+        <Route element={<ProtectedRoute perfis={['ADMINISTRADOR']} />}>
+          <Route path="/admin-dashboard" element={<AdminDashboard />} />
+          <Route path="/gerenciar-recompensa" element={<GerenciarRecompensa />} />
+          <Route path="/recompensas-retirada" element={<RecompensasRetirada />} />
+          <Route path="/gerenciar-associacao" element={<GerenciarAssociacao />} />
+          <Route path="/validar-coletores" element={<ValidarColetores />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
