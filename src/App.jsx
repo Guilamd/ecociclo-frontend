@@ -1,5 +1,5 @@
 import './App.css';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast'; // 1. Importação adicionada aqui
 
 import { Dashboard } from './modules/dashboard/pages/Dashboard.jsx';
@@ -23,7 +23,6 @@ import MinhasRecompensas from './modules/rewards/pages/MinhasRecompensas.jsx'
 import DetalhesRecompensa from './modules/rewards/pages/DetalhesRecompensa.jsx';
 import MeusEnderecos from './modules/profile/pages/MeusEnderecos.jsx';
 import GerenciarRecompensa from './modules/rewards/pages/GerenciarRecompensa.jsx';
-import RecompensasRetirada from './modules/rewards/pages/RecompensasRetirada.jsx';
 import GerenciarAssociacao from './modules/associacao/pages/GerenciarAssociacao.jsx';
 import ValidarColetores from "./modules/auth/pages/ValidarColetores.jsx";
 import ColetasDisponiveis from "./modules/collections/pages/ColetasDisponiveis.jsx";
@@ -75,7 +74,7 @@ function App() {
         <Route element={<ProtectedRoute perfis={['ADMINISTRADOR']} />}>
           <Route path="/admin-dashboard" element={<AdminDashboard />} />
           <Route path="/gerenciar-recompensa" element={<GerenciarRecompensa />} />
-          <Route path="/recompensas-retirada" element={<RecompensasRetirada />} />
+          <Route path="/recompensas-retirada" element={<Navigate to="/gerenciar-recompensa?aba=retirada" replace />} />
           <Route path="/gerenciar-associacao" element={<GerenciarAssociacao />} />
           <Route path="/validar-coletores" element={<ValidarColetores />} />
         </Route>
