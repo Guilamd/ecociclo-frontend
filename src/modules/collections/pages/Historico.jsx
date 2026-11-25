@@ -1,188 +1,197 @@
-import { useMemo } from "react";
-import { Calendar, MapPin, Package, RefreshCw, Weight, AlertCircle } from "lucide-react";
-import { Navigation } from "../../../shared/components/Navigation/Navigation";
-import { useHistorico } from "../hooks/useHistorico";
-import "../styles/MinhasDoacoes.css";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ClipboardList, Eye, Package, Plus, RefreshCw, Search, Truck, X } from "lucide-react";
+import {
+  AppLayout,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  Input,
+  Loading,
+  PageHeader,
+  Select,
+  StatCard,
+  StatusBadge,
+} from "../../../shared/components";
+import { useHistoricoDoador } from "../hooks/useHistoricoDoador";
+import { FILTROS_PERIODO, FILTROS_STATUS, podeCancelar } from "../utils/historico";
 import "../styles/Historico.css";
 
-const IconBox = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-    <line x1="12" y1="22.08" x2="12" y2="12" />
-  </svg>
-);
-
-function getBadgeClass(statusLabel) {
-  if (statusLabel === "Coletada") return "badge badge-coletada";
-  if (statusLabel === "Cancelada") return "badge badge-cancelada";
-  return "badge badge-agendada";
-}
-
-function CardDoacao({ doacao, delay }) {
-  const temRodape = doacao.pontosGerados > 0 || doacao.coletorId;
-
-  return (
-    <article className="coleta-card" style={{ animationDelay: `${delay}ms` }}>
-      <div className="coleta-card-header">
-        <div className="coleta-tipo-row">
-          <div className="icone-material">
-            <IconBox />
-          </div>
-          <span className="coleta-tipo">{doacao.doacao?.nome || "Doacao"}</span>
-        </div>
-
-        <span className={getBadgeClass(doacao.statusLabel)}>{doacao.statusLabel}</span>
-      </div>
-
-      <div className="coleta-detalhes">
-        <div className="detalhe-row">
-          <Calendar size={13} />
-          {doacao.data}
-        </div>
-
-        <div className="detalhe-row">
-          <MapPin size={13} />
-          {doacao.endereco?.completo || "Endereco nao informado"}
-        </div>
-
-        <div className="detalhe-row">
-          <Weight size={13} />
-          Peso estimado: {doacao.doacao?.peso != null ? `${doacao.doacao.peso} kg` : "Nao informado"}
-        </div>
-      </div>
-
-      {temRodape && (
-        <>
-          <div className="coleta-divider" />
-
-          <div className="coleta-card-footer">
-            {doacao.status === "CONCLUIDO" ? (
-              <span className="pontos-badge">+{doacao.pontosGerados} pontos</span>
-            ) : (
-              <span />
-            )}
-
-            <span className="coletor-info">
-              {doacao.coletorId ? `Coletor: ${doacao.coletor?.nome || "Nao informado"}` : "Aguardando coletor"}
-            </span>
-          </div>
-        </>
-      )}
-    </article>
-  );
-}
-
 export default function Historico() {
+  const navigate = useNavigate();
+  const [paraCancelar, setParaCancelar] = useState(null);
   const {
-    statusFiltro,
-    setStatusFiltro,
-    periodoFiltro,
-    setPeriodoFiltro,
-    statusOptions,
-    historicoFiltrado,
+    coletas,
+    coletasFiltradas,
     contagens,
-    loading,
-    error,
+    filtros,
+    setFiltros,
+    carregando,
+    erro,
+    acaoEmAndamentoId,
+    cancelar,
     recarregar,
-  } = useHistorico();
+  } = useHistoricoDoador();
 
-  const filtrosPeriodo = useMemo(
-    () => [
-      { value: "Todos os periodos", label: "Todos os periodos" },
-      { value: "Ultimo mes", label: "Ultimo mes" },
-      { value: "Ultimos 3 meses", label: "Ultimos 3 meses" },
-      { value: "Este ano", label: "Este ano" },
-    ],
-    []
+  const alterarFiltro = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }));
+
+  const confirmarCancelamento = async () => {
+    const ok = await cancelar(paraCancelar.id);
+    if (ok) setParaCancelar(null);
+  };
+
+  const colunas = [
+    {
+      key: "material",
+      header: "Material",
+      render: (c) => (
+        <div className="hist-celula">
+          <strong>{c.doacao.nome}</strong>
+          {c.doacao.peso != null && <span>{Number(c.doacao.peso).toLocaleString("pt-BR")} kg</span>}
+        </div>
+      ),
+    },
+    {
+      key: "data",
+      header: "Data",
+      render: (c) => (
+        <div className="hist-celula">
+          <strong>{c.data}</strong>
+          <span>{c.horario}</span>
+        </div>
+      ),
+    },
+    { key: "pontos", header: "Pontos", render: (c) => (c.pontosGerados > 0 ? `+${c.pontosGerados}` : "—") },
+    { key: "status", header: "Status", render: (c) => <StatusBadge status={c.status} /> },
+    {
+      key: "acoes",
+      header: "Ações",
+      render: (c) => (
+        <div className="hist-acoes">
+          <Button
+            variant="ghost"
+            icon={<Eye size={16} />}
+            onClick={() => navigate(`/detalhes-coleta?id=${c.id}`)}
+          >
+            Detalhes
+          </Button>
+          <Button
+            variant="ghost"
+            className="hist-cancelar"
+            icon={<X size={16} />}
+            disabled={!podeCancelar(c.status)}
+            onClick={() => setParaCancelar(c)}
+          >
+            Cancelar
+          </Button>
+        </div>
+      ),
+    },
+  ];
+
+  const novaColeta = (
+    <Button icon={<Plus size={16} />} onClick={() => navigate("/agendar-doacao")}>
+      Nova coleta
+    </Button>
   );
 
+  let conteudo;
+  if (carregando) {
+    conteudo = <Loading what="histórico" />;
+  } else if (erro) {
+    conteudo = (
+      <EmptyState
+        icon={<ClipboardList size={24} />}
+        title="Não foi possível carregar o histórico"
+        description={erro}
+        action={<Button variant="secondary" onClick={recarregar}>Tentar novamente</Button>}
+      />
+    );
+  } else if (coletas.length === 0) {
+    conteudo = (
+      <EmptyState
+        icon={<Package size={24} />}
+        title="Você ainda não agendou nenhuma coleta"
+        description="Agende a primeira coleta e ganhe pontos para trocar por recompensas."
+        action={
+          <Button icon={<Plus size={16} />} onClick={() => navigate("/agendar-doacao")}>
+            Agendar coleta
+          </Button>
+        }
+      />
+    );
+  } else {
+    conteudo = (
+      <DataTable
+        columns={colunas}
+        rows={coletasFiltradas}
+        total={coletas.length}
+        itemLabel="coletas"
+        emptyMessage="Nenhuma coleta encontrada com esses filtros."
+      />
+    );
+  }
+
   return (
-    <div className="app-container">
-      <Navigation />
-
-      <main className="historico-main">
-        <div className="historico-container">
-          <header className="historico-header">
-            <div>
-              <p className="mc-kicker">Historico</p>
-              <h1>Historico de doacoes</h1>
-              <h5>Acompanhe o que ja foi agendado, aceito, concluido ou cancelado no seu perfil.</h5>
-            </div>
-
-            <button type="button" className="mc-recarregar-btn" onClick={recarregar}>
-              <RefreshCw size={14} />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Coletas"
+        title="Histórico de coletas"
+        subtitle="Acompanhe suas coletas agendadas, concluídas e canceladas."
+        actions={
+          <>
+            <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
               Atualizar
-            </button>
-          </header>
+            </Button>
+            {novaColeta}
+          </>
+        }
+      />
 
-          <section className="mc-abas" style={{ marginBottom: 18 }}>
-            <div className="mc-aba">
-              <span className="mc-aba-label">Total</span>
-              <span className="mc-aba-count mc-aba-count--ativa">{contagens.total}</span>
-            </div>
-            <div className="mc-aba">
-              <span className="mc-aba-label">Coletadas</span>
-              <span className="mc-aba-count mc-aba-count--ativa">{contagens.coletadas}</span>
-            </div>
-            <div className="mc-aba">
-              <span className="mc-aba-label">Em andamento</span>
-              <span className="mc-aba-count mc-aba-count--ativa">{contagens.emAndamento}</span>
-            </div>
-            <div className="mc-aba">
-              <span className="mc-aba-label">Canceladas</span>
-              <span className="mc-aba-count mc-aba-count--ativa">{contagens.canceladas}</span>
-            </div>
-          </section>
+      <div className="hist-stats">
+        <StatCard icon={<ClipboardList size={20} />} value={contagens.total} label="Total" tone="purple" />
+        <StatCard icon={<Truck size={20} />} value={contagens.emAndamento} label="Em andamento" tone="yellow" />
+        <StatCard icon={<Package size={20} />} value={contagens.coletadas} label="Coletadas" tone="green" />
+        <StatCard icon={<X size={20} />} value={contagens.canceladas} label="Canceladas" tone="red" />
+      </div>
 
-          <div className="filtros-wrapper">
-            <select className="filtro-select" value={statusFiltro} onChange={(e) => setStatusFiltro(e.target.value)}>
-              {statusOptions.map((status) => (
-                <option key={status}>{status}</option>
-              ))}
-            </select>
+      <div className="hist-filtros">
+        <Input
+          icon={<Search size={16} />}
+          placeholder="Buscar por material ou endereço"
+          value={filtros.busca}
+          onChange={alterarFiltro("busca")}
+          aria-label="Buscar por material ou endereço"
+        />
+        <Select value={filtros.status} onChange={alterarFiltro("status")} aria-label="Status">
+          {FILTROS_STATUS.map((s) => (
+            <option key={s.valor} value={s.valor}>{s.label}</option>
+          ))}
+        </Select>
+        <Select value={filtros.periodo} onChange={alterarFiltro("periodo")} aria-label="Período">
+          {FILTROS_PERIODO.map((p) => (
+            <option key={p.valor} value={p.valor}>{p.label}</option>
+          ))}
+        </Select>
+      </div>
 
-            <select className="filtro-select" value={periodoFiltro} onChange={(e) => setPeriodoFiltro(e.target.value)}>
-              {filtrosPeriodo.map((periodo) => (
-                <option key={periodo.value} value={periodo.value}>
-                  {periodo.label}
-                </option>
-              ))}
-            </select>
-          </div>
+      {conteudo}
 
-          {error && (
-            <div className="mc-alerta">
-              <AlertCircle size={16} />
-              <span>{error}</span>
-              <button type="button" className="mc-recarregar-btn" onClick={recarregar}>
-                <RefreshCw size={14} />
-                Tentar novamente
-              </button>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="empty-state">
-              <Package size={60} strokeWidth={1.3} />
-              <p>Carregando historico.</p>
-              <span>Estamos buscando as doacoes do seu perfil.</span>
-            </div>
-          ) : historicoFiltrado.length === 0 ? (
-            <div className="empty-state">
-              <Package size={60} strokeWidth={1.3} />
-              <p>Nenhuma doacao encontrada</p>
-              <span>Ajuste os filtros ou aguarde novos agendamentos entrarem no sistema.</span>
-            </div>
-          ) : (
-            <div className="historico-lista">
-              {historicoFiltrado.map((d, i) => (
-                <CardDoacao key={d.id} doacao={d} delay={i * 55} />
-              ))}
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+      <ConfirmDialog
+        open={!!paraCancelar}
+        title="Cancelar coleta"
+        message={
+          <>
+            Tem certeza que deseja cancelar a coleta de <strong>{paraCancelar?.doacao.nome}</strong> do dia{" "}
+            {paraCancelar?.data}?
+          </>
+        }
+        confirmLabel="Sim, cancelar"
+        loading={acaoEmAndamentoId === paraCancelar?.id}
+        onConfirm={confirmarCancelamento}
+        onCancel={() => setParaCancelar(null)}
+      />
+    </AppLayout>
   );
 }

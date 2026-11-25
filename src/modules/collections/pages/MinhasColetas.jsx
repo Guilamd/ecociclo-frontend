@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Calendar, CheckCircle2, Clock3, MapPin, Package, RefreshCw, Route, Star, User, Weight, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { Navigation } from "../../../shared/components/Navigation/Navigation.jsx";
 import { useMinhasColetas } from "../hooks/useMinhasColetas.js";
+import "../styles/MinhasDoacoes.css";
 import "../styles/minhas-coletas.css";
 
 const LIMITE_VISIVEL = 3;
