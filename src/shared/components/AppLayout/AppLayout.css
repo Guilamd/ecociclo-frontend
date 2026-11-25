@@ -1,13 +1,37 @@
 .app-layout {
   display: flex;
   width: 100%;
-  min-height: 100svh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-left: var(--sidebar-width);
   background: var(--color-bg);
 }
 
 .app-layout__content {
   flex: 1;
   min-width: 0;
+  width: 100%;
   max-width: 1200px;
   padding: var(--space-6) 40px;
+}
+
+@media (max-width: 1024px) {
+  .app-layout {
+    padding-left: 204px;
+  }
+
+  .app-layout__content {
+    padding: var(--space-5);
+  }
+}
+
+@media (max-width: 768px) {
+  .app-layout {
+    flex-direction: column;
+    padding-left: 0;
+  }
+
+  .app-layout__content {
+    padding: var(--space-4);
+  }
 }
