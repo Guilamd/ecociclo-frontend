@@ -1,432 +1,206 @@
-import { useState } from 'react';
-import '../styles/DetalhesColeta.css';
-import { useNavigate } from 'react-router-dom';
-import { useDetalhesColeta, statusConfig, tabLabels } from '../hooks/useDetalhesColeta';
-import { Navigation } from '../../../shared/components/Navigation/Navigation';
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, ClipboardList, Phone, Star, User, X } from "lucide-react";
+import {
+  AppLayout,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Loading,
+  Modal,
+  PageHeader,
+  StatusBadge,
+} from "../../../shared/components";
+import { useHistoricoDoador } from "../hooks/useHistoricoDoador";
+import { podeCancelar } from "../utils/historico";
+import "../styles/DetalhesColeta.css";
 
-function InfoRow({ icon, label, value }) {
+function Linha({ rotulo, children }) {
   return (
-    <div className="dc-info-row">
-      <span className="dc-info-icon">{icon}</span>
-      <div>
-        <div className="dc-info-label">{label}</div>
-        <div className="dc-info-value">{value}</div>
-      </div>
+    <div className="dc-linha">
+      <dt>{rotulo}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
 
-function MaterialCard({ coleta }) {
-  return (
-    <div className="dc-card">
-      <div className="dc-mat-header">
-        <div className="dc-mat-icon">{coleta.icon}</div>
-        <div>
-          <div className="dc-mat-name">{coleta.material}</div>
-          <div className="dc-mat-id">ID: #{coleta.id}</div>
-        </div>
-      </div>
-      <InfoRow icon="📅" label="Data e horário"  value={coleta.data} />
-      <InfoRow icon="📍" label="Endereço"         value={coleta.endereco} />
-      <InfoRow icon="⚖️" label="Peso estimado"    value={coleta.peso} />
-      <InfoRow icon="💬" label="Observações"      value={coleta.observacoes} />
-    </div>
-  );
-}
-
-function PessoaCard({ pessoa }) {
-  const titulo =
-    pessoa.tipo === 'coletor'
-      ? 'Informações do coletor'
-      : 'Informações do doador';
-
-  return (
-    <div className="dc-pessoa-card">
-      <div className="dc-pessoa-card-title">{titulo}</div>
-      <div className="dc-pessoa-row">
-        <div className="dc-avatar">👤</div>
-        <div>
-          <div className="dc-pessoa-name">{pessoa.nome}</div>
-          {pessoa.rating && (
-            <div className="dc-pessoa-rating">⭐ {pessoa.rating}</div>
-          )}
-          <div className="dc-pessoa-phone">
-            {pessoa.tipo === 'doador' ? '📞 ' : ''}
-            {pessoa.telefone}
-          </div>
-        </div>
-        {pessoa.tipo === 'doador' && (
-          <button className="dc-contact-btn">Contatar</button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ScreenAgendada({ coleta }) {
-  return (
-    <>
-      <MaterialCard coleta={coleta} />
-      <PessoaCard pessoa={coleta.pessoa} />
-      <div className="dc-btn-area">
-        <button className="dc-btn dc-btn--cancel">Cancelar coleta</button>
-      </div>
-    </>
-  );
-}
-
-function ScreenColetada({ coleta }) {
+export default function DetalhesColeta() {
   const navigate = useNavigate();
-  return (
-    <>
-      <MaterialCard coleta={coleta} />
-      <PessoaCard pessoa={coleta.pessoa} />
-      <div className="dc-points-card">
-        <div>
-          <div className="dc-points-label">Pontos ganhos</div>
-          <div className="dc-points-value">+{coleta.pontos}</div>
-        </div>
-        <span className="dc-star-outline">☆</span>
-      </div>
-      <div className="dc-btn-area">
-        <button
-          className="dc-btn dc-btn--green"
-          onClick={() =>
-            navigate(
-              `/avaliar-coletor?${new URLSearchParams({
-                agendamentoId: coleta.id,
-                coletorId: coleta.pessoa?.id || "",
-                coletorNome: coleta.pessoa?.nome || "Coletor",
-              }).toString()}`
+  const [searchParams] = useSearchParams();
+  const id = searchParams.get("id");
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
+  const [confirmandoColeta, setConfirmandoColeta] = useState(false);
+  const { coletas, carregando, erro, acaoEmAndamentoId, cancelar, confirmarColeta, recarregar } =
+    useHistoricoDoador();
+
+  const coleta = coletas.find((c) => String(c.id) === String(id));
+  const voltar = (
+    <Button variant="secondary" icon={<ArrowLeft size={16} />} onClick={() => navigate("/historico")}>
+      Voltar ao histórico
+    </Button>
+  );
+
+  if (carregando) {
+    return (
+      <AppLayout>
+        <Loading what="coleta" />
+      </AppLayout>
+    );
+  }
+
+  if (erro || !coleta) {
+    return (
+      <AppLayout>
+        <EmptyState
+          icon={<ClipboardList size={24} />}
+          title={erro ? "Não foi possível carregar a coleta" : "Coleta não encontrada"}
+          description={erro || "Ela pode ter sido removida ou o link está incorreto."}
+          action={
+            erro ? (
+              <Button variant="secondary" onClick={recarregar}>Tentar novamente</Button>
+            ) : (
+              voltar
             )
           }
-        >
-          ☆ &nbsp; Avaliar coletor
-        </button>
-      </div>
-    </>
-  );
-}
-
-function ScreenColetorEmRota({ coleta, onFinalizarColeta }) {
-  const navigate = useNavigate();
-  return (
-    <>
-      <MaterialCard coleta={coleta} />
-      <PessoaCard pessoa={coleta.pessoa} />
-      <div className="dc-btn-area">
-        <button className="dc-btn dc-btn--blue" onClick={() => navigate('/visualizar-rota')}>
-          📍 &nbsp; Ver rota
-        </button>
-        <button className="dc-btn dc-btn--green" onClick={onFinalizarColeta}>
-          Finalizar coleta
-        </button>
-      </div>
-    </>
-  );
-}
-
-function ScreenDisponivel({ coleta }) {
-  return (
-    <>
-      <MaterialCard coleta={coleta} />
-      <PessoaCard pessoa={coleta.pessoa} />
-      <div className="dc-btn-area">
-        <button className="dc-btn dc-btn--green">Aceitar coleta</button>
-      </div>
-    </>
-  );
-}
-
-function renderScreen(coleta, onFinalizarColeta) {
-  switch (coleta.status) {
-    case 'agendada':         return <ScreenAgendada coleta={coleta} />;
-    case 'coletada':         return <ScreenColetada coleta={coleta} />;
-    case 'agendada_coletor': return <ScreenColetorEmRota coleta={coleta} onFinalizarColeta={onFinalizarColeta} />;
-    case 'disponivel':       return <ScreenDisponivel coleta={coleta} />;
-    default:                 return null;
-  }
-}
-
-/* ─── Modal "Finalizar coleta" (tema escuro / neon) ─────────── */
-const FORM_INICIAL = { pesoReal: '', observacoes: '', fotos: [] };
-
-function FinalizarColetaSheet({ aberto, aoFechar, coleta, onConfirmar }) {
-  const [form, setForm] = useState(FORM_INICIAL);
-  const [erroPeso, setErroPeso] = useState(null);
-
-  if (!aberto) return null;
-
-  function validarPeso(valor) {
-    if (!valor || valor.trim() === '') return 'Informe o peso real coletado.';
-    const numero = Number(valor);
-    if (Number.isNaN(numero) || numero <= 0) return 'Informe um peso válido.';
-    return null;
+        />
+      </AppLayout>
+    );
   }
 
-  function handleChange(e) {
-    const { id, value } = e.target;
-    setForm((prev) => ({ ...prev, [id]: value }));
-  }
+  const ocupado = acaoEmAndamentoId === coleta.id;
+  const peso = coleta.doacao.peso != null ? `${Number(coleta.doacao.peso).toLocaleString("pt-BR")} kg` : "Não informado";
 
-  function handleBlurPeso(e) {
-    setErroPeso(validarPeso(e.target.value));
-  }
+  const avaliar = () => {
+    const params = new URLSearchParams({
+      agendamentoId: coleta.id,
+      coletorId: coleta.coletorId,
+      coletorNome: coleta.coletor?.nome || "Coletor",
+    });
+    navigate(`/avaliar-coletor?${params.toString()}`);
+  };
 
-  function handleFotos(e) {
-    const arquivos = Array.from(e.target.files || []);
-    setForm((prev) => ({ ...prev, fotos: [...prev.fotos, ...arquivos] }));
-  }
-
-  function removerFoto(index) {
-    setForm((prev) => ({ ...prev, fotos: prev.fotos.filter((_, i) => i !== index) }));
-  }
-
-  function fecharEResetar() {
-    setForm(FORM_INICIAL);
-    setErroPeso(null);
-    aoFechar();
-  }
-
-  function handleSubmit() {
-    const mensagem = validarPeso(form.pesoReal);
-    if (mensagem) {
-      setErroPeso(mensagem);
-      return;
-    }
-    onConfirmar({ idColeta: coleta.id, ...form });
-    setForm(FORM_INICIAL);
-    setErroPeso(null);
-  }
+  const executar = async (acao, fechar) => {
+    const ok = await acao(coleta.id);
+    if (ok) fechar(false);
+  };
 
   return (
-    <div
-      className="fc-backdrop"
-      onClick={(e) => { if (e.target === e.currentTarget) fecharEResetar(); }}
-    >
-      <div className="fc-modal" role="dialog" aria-modal="true">
-        <div className="fc-header">
-          <div className="fc-header-left">
-            <div className="fc-icon">
-              <svg viewBox="0 0 24 24">
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <div>
-              <div className="fc-title">Finalizar coleta</div>
-              <span className="fc-sub">ID DA COLETA #{coleta.id}</span>
-            </div>
-          </div>
-          <button className="fc-close" onClick={fecharEResetar} aria-label="Fechar">
-            <svg viewBox="0 0 24 24" width="16" height="16">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="fc-divider" />
-
-        <div className="fc-body">
-          {/* Resumo da coleta */}
-          <div className="fc-resumo-row">
-            <div className="fc-item">
-              <svg className="fc-item-icon" viewBox="0 0 24 24">
-                <path d="M20 7h-9m9 5H8m12 5H8" />
-                <circle cx="4" cy="7" r="1.5" />
-                <circle cx="4" cy="12" r="1.5" />
-                <circle cx="4" cy="17" r="1.5" />
-              </svg>
-              <div>
-                <div className="fc-item-label">Material</div>
-                <div className="fc-item-value">{coleta.material}</div>
-              </div>
-            </div>
-            <div className="fc-item">
-              <svg className="fc-item-icon" viewBox="0 0 24 24">
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-              <div>
-                <div className="fc-item-label">Peso estimado</div>
-                <div className="fc-item-value">{coleta.peso}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="fc-item fc-item--full">
-            <svg className="fc-item-icon" viewBox="0 0 24 24">
-              <path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            <div>
-              <div className="fc-item-label">Endereço</div>
-              <div className="fc-item-value">{coleta.endereco}</div>
-            </div>
-          </div>
-
-          {/* Peso real */}
-          <div className="fc-field">
-            <label htmlFor="pesoReal">
-              Peso real coletado (kg) <span className="fc-required">*</span>
-            </label>
-            <div className={`fc-input-wrap${erroPeso ? ' fc-input-wrap--erro' : ''}`}>
-              <svg viewBox="0 0 24 24">
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
-              <input
-                type="number"
-                id="pesoReal"
-                placeholder="Ex: 10.5"
-                value={form.pesoReal}
-                onChange={handleChange}
-                onBlur={handleBlurPeso}
-                min="0"
-                step="0.1"
-              />
-            </div>
-            {erroPeso && <span className="fc-erro">{erroPeso}</span>}
-          </div>
-
-          {/* Observações */}
-          <div className="fc-field">
-            <label htmlFor="observacoes">
-              Observações <span className="fc-optional">(opcional)</span>
-            </label>
-            <textarea
-              className="fc-textarea"
-              id="observacoes"
-              placeholder="Adicione observações sobre a coleta..."
-              value={form.observacoes}
-              onChange={handleChange}
-              rows={3}
-            />
-          </div>
-
-          {/* Fotos */}
-          <div className="fc-field">
-            <label>
-              Fotos <span className="fc-optional">(opcional)</span>
-            </label>
-            <label className="fc-fotos-btn" htmlFor="fotos">
-              <svg viewBox="0 0 24 24">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-              Adicionar fotos
-              <input
-                type="file"
-                id="fotos"
-                accept="image/*"
-                multiple
-                onChange={handleFotos}
-                style={{ display: 'none' }}
-              />
-            </label>
-
-            {form.fotos.length > 0 && (
-              <div className="fc-fotos-preview">
-                {form.fotos.map((foto, index) => (
-                  <div key={index} className="fc-foto-item">
-                    <img src={URL.createObjectURL(foto)} alt={`Foto ${index + 1}`} />
-                    <button
-                      type="button"
-                      className="fc-foto-remover"
-                      onClick={() => removerFoto(index)}
-                      aria-label="Remover foto"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="fc-banner">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span>Ao finalizar, o doador receberá os pontos pela doação realizada.</span>
-          </div>
-        </div>
-
-        <div className="fc-actions">
-          <button className="fc-btn-confirmar" onClick={handleSubmit}>
-            <svg viewBox="0 0 24 24" width="16" height="16">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            Confirmar finalização
-          </button>
-          <button className="fc-btn-cancelar" onClick={fecharEResetar}>
-            Cancelar
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Componente principal ────────────────────────────────── */
-export default function DetalhesColeta() {
-  const {
-    coletaAtiva,
-    activeIndex,
-    irParaColeta,
-    sheetAberto,
-    abrirFinalizarColeta,
-    fecharFinalizarColeta,
-    finalizarColeta,
-  } = useDetalhesColeta();
-
-  const { label, badgeClass } = statusConfig[coletaAtiva.status];
-
-  return (
-    <div className="app-container">
-      <Navigation />
-
-      <div className="dc-wrapper">
-        <div className="dc-phone">
-          <div className="dc-tabs">
-            {tabLabels.map((tabLabel, i) => (
-              <button
-                key={i}
-                className={`dc-tab-btn${activeIndex === i ? ' active' : ''}`}
-                onClick={() => irParaColeta(i)}
-              >
-                {tabLabel}
-              </button>
-            ))}
-          </div>
-
-          <div className="dc-header">
-            <button className="dc-back-btn">←</button>
-            <span className="dc-header-title">Detalhes da coleta</span>
-          </div>
-
-          <div className="dc-status-row">
-            <span className="dc-status-label">Status da coleta</span>
-            <span className={`dc-badge ${badgeClass}`}>{label}</span>
-          </div>
-
-          <div key={activeIndex} className="dc-screen">
-            {renderScreen(coletaAtiva, abrirFinalizarColeta)}
-          </div>
-        </div>
-      </div>
-
-      <FinalizarColetaSheet
-        aberto={sheetAberto}
-        aoFechar={fecharFinalizarColeta}
-        coleta={coletaAtiva}
-        onConfirmar={finalizarColeta}
+    <AppLayout>
+      <PageHeader
+        eyebrow="Coletas / Detalhes"
+        title={coleta.doacao.nome}
+        subtitle={`Agendada para ${coleta.data} às ${coleta.horario}`}
+        actions={voltar}
       />
-    </div>
+
+      <div className="dc-grid">
+        <section className="dc-card">
+          <header className="dc-card__topo">
+            <h2>Informações da coleta</h2>
+            <StatusBadge status={coleta.status} />
+          </header>
+          <dl className="dc-lista">
+            <Linha rotulo="Material">{coleta.doacao.nome}</Linha>
+            <Linha rotulo="Peso estimado">{peso}</Linha>
+            <Linha rotulo="Data e horário">{`${coleta.data} às ${coleta.horario}`}</Linha>
+            <Linha rotulo="Endereço">{coleta.endereco.completo}</Linha>
+            <Linha rotulo="Pontos">{coleta.pontosGerados > 0 ? `+${coleta.pontosGerados}` : "—"}</Linha>
+            {coleta.observacoes && <Linha rotulo="Observações">{coleta.observacoes}</Linha>}
+          </dl>
+          {coleta.doacao.imagem && (
+            <img src={coleta.doacao.imagem} alt={`Foto de ${coleta.doacao.nome}`} className="dc-foto" />
+          )}
+        </section>
+
+        <div className="dc-lateral">
+          <section className="dc-card">
+            <h2>Coletor</h2>
+            {coleta.coletor ? (
+              <div className="dc-coletor">
+                <span className="dc-coletor__icone" aria-hidden="true">
+                  <User size={20} />
+                </span>
+                <div>
+                  <strong>{coleta.coletor.nome}</strong>
+                  {coleta.coletor.telefone && (
+                    <span className="dc-coletor__telefone">
+                      <Phone size={14} aria-hidden="true" /> {coleta.coletor.telefone}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="dc-vazio">Ainda não aceita por um coletor.</p>
+            )}
+          </section>
+
+          {(podeCancelar(coleta.status) || coleta.status === "CONCLUIDO") && (
+            <section className="dc-card dc-acoes">
+              <h2>Ações</h2>
+              {coleta.status === "CONFIRMADO" && (
+                <Button icon={<CheckCircle2 size={16} />} onClick={() => setConfirmandoColeta(true)}>
+                  Confirmar coleta
+                </Button>
+              )}
+              {coleta.status === "CONCLUIDO" &&
+                (coleta.jaAvaliado ? (
+                  <p className="dc-vazio">Você já avaliou esta coleta.</p>
+                ) : (
+                  coleta.coletorId && (
+                    <Button icon={<Star size={16} />} onClick={avaliar}>
+                      Avaliar coletor
+                    </Button>
+                  )
+                ))}
+              {podeCancelar(coleta.status) && (
+                <Button
+                  variant="ghost"
+                  className="dc-cancelar"
+                  icon={<X size={16} />}
+                  onClick={() => setConfirmandoCancelar(true)}
+                >
+                  Cancelar coleta
+                </Button>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmandoCancelar}
+        title="Cancelar coleta"
+        message={
+          <>
+            Tem certeza que deseja cancelar a coleta de <strong>{coleta.doacao.nome}</strong>?
+          </>
+        }
+        confirmLabel="Sim, cancelar"
+        loading={ocupado}
+        onConfirm={() => executar(cancelar, setConfirmandoCancelar)}
+        onCancel={() => setConfirmandoCancelar(false)}
+      />
+
+      <Modal
+        open={confirmandoColeta}
+        onClose={() => setConfirmandoColeta(false)}
+        title="Confirmar coleta"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmandoColeta(false)} disabled={ocupado}>
+              Voltar
+            </Button>
+            <Button loading={ocupado} onClick={() => executar(confirmarColeta, setConfirmandoColeta)}>
+              Sim, confirmar
+            </Button>
+          </>
+        }
+      >
+        <p className="dc-modal-texto">
+          Confirme apenas se o coletor já retirou o material. Os pontos serão creditados na sua conta.
+        </p>
+      </Modal>
+    </AppLayout>
   );
 }
