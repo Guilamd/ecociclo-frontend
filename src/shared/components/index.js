@@ -14,3 +14,5 @@ export { EmptyState } from './EmptyState/EmptyState';
 export { Loading } from './Loading/Loading';
 export { EnderecoForm } from './EnderecoForm/EnderecoForm';
 export { ENDERECO_VAZIO, ESTADOS, validarEndereco } from './EnderecoForm/validarEndereco';
+export { ProtectedRoute, PublicOnlyRoute } from './ProtectedRoute/ProtectedRoute';
+export { inicioDoPerfil } from './ProtectedRoute/inicioDoPerfil';
