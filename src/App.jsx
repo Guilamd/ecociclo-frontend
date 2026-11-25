@@ -14,7 +14,6 @@ import EditarPerfil from './modules/profile/pages/EditarPerfil.jsx';
 import AgendarDoacao from './modules/collections/pages/AgendarDoacao.jsx';
 import MinhasAvaliacoes from './modules/feedback/pages/MinhasAvaliacoes.jsx';
 import Recompensas from './modules/rewards/pages/Recompensas.jsx';
-import MinhasDoacoes from './modules/collections/pages/MinhasDoacoes.jsx';
 import MinhasColetas from './modules/collections/pages/MinhasColetas.jsx';
 import Historico from './modules/collections/pages/Historico.jsx';
 import DetalhesColeta from './modules/collections/pages/DetalhesColeta.jsx';
@@ -55,7 +54,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/agendar-doacao" element={<AgendarDoacao />} />
           <Route path="/historico" element={<Historico />} />
-          <Route path="/minhas-doacoes" element={<MinhasDoacoes />} />
+          <Route path="/minhas-doacoes" element={<Navigate to="/historico" replace />} />
           <Route path="/detalhes-coleta" element={<DetalhesColeta />} />
           <Route path="/recompensas" element={<Recompensas />} />
           <Route path="/minhas-recompensas" element={<MinhasRecompensas />} />
