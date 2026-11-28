@@ -22,6 +22,24 @@ A aplicação abre em `http://localhost:5173`. O back-end precisa estar rodando 
 | `npm test` | Roda os testes |
 | `npm run lint` | Verifica o código com ESLint |
 
+## Variáveis de ambiente
+
+Para rodar o projeto localmente, crie um arquivo `.env` na raiz a partir do modelo `.env.example` (o `.env` já está listado no `.gitignore` e não deve ser versionado):
+
+```bash
+cp .env.example .env
+```
+
+Em seguida, preencha as variáveis no `.env`:
+
+| Variável | Descrição | Onde é usada |
+|---|---|---|
+| `VITE_API_URL` | URL base da API do back-end (Spring Boot) | `src/shared/services/api.js` |
+| `VITE_SUPABASE_URL` | URL do projeto no Supabase (Storage) | `src/shared/services/supabase.js` |
+| `VITE_SUPABASE_KEY` | Chave pública (`anon`) do Supabase | `src/shared/services/supabase.js` |
+
+> Todas as variáveis expostas ao front-end no Vite precisam começar com o prefixo `VITE_`. Caso alguma esteja ausente, o console exibirá um erro indicando qual variável precisa ser configurada.
+
 ## Componentes base
 
 Antes de montar uma tela, leia [docs/COMPONENTES.md](docs/COMPONENTES.md): menu lateral, botões, campos, modais, tabelas e cores do Figma já estão prontos.

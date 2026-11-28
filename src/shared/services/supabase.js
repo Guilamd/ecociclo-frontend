@@ -1,8 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://oxwxiyiupvtbxragwcwe.supabase.co';
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const supabaseKey = import.meta.env.VITE_SUPABASE_KEY?.trim();
 
+if (!supabaseUrl) {
+  console.error(
+    '[EcoCiclo] Variável de ambiente obrigatória ausente: VITE_SUPABASE_URL. Configure-a no arquivo .env.'
+  );
+}
 
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94d3hpeWl1cHZ0YnhyYWd3Y3dlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjQ1NTIsImV4cCI6MjA5OTg0MDU1Mn0.ewExnkYIGUMoLZKovz2xKyILPujjeVME-YGLzSGb2b4';
+if (!supabaseKey) {
+  console.error(
+    '[EcoCiclo] Variável de ambiente obrigatória ausente: VITE_SUPABASE_KEY. Configure-a no arquivo .env.'
+  );
+}
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
+export const supabase =
+  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;

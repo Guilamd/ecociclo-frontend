@@ -1,8 +1,16 @@
 import axios from 'axios';
 
+const apiUrl = import.meta.env.VITE_API_URL?.trim();
+
+if (!apiUrl) {
+  console.error(
+    '[EcoCiclo] Variável de ambiente obrigatória ausente: VITE_API_URL. Configure-a no arquivo .env.'
+  );
+}
+
 // 1. Cria a configuração da API e exporta para o resto do projeto
 export const api = axios.create({
-  baseURL: 'http://localhost:8080', 
+  baseURL: apiUrl,
   headers: {
     'Content-Type': 'application/json',
   },
