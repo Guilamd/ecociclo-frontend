@@ -16,13 +16,12 @@ export function AuthProvider({ children }) {
         return response.data;
       }
     } catch (error) {
-      // Só limpa a sessão em caso de 401 (token inválido/expirado de verdade)
+      // Só limpa a sessão em caso de 401/403 (token inválido/expirado de verdade)
       // Erros de rede, 500, etc. NÃO devem derrubar o usuário logado
-      if (error.response && error.response.status === 401) {
+      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
         setUser(null);
         localStorage.removeItem("ecoCicloUser");
         localStorage.removeItem("ecoCicloToken");
-        localStorage.removeItem("token");
       }
       // Para qualquer outro erro, mantém o usuário do localStorage intacto
     }
@@ -48,7 +47,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (loading) return; // Aguarda o carregamento inicial
 
-    const token = localStorage.getItem("ecoCicloToken") || localStorage.getItem("token");
+    const token = localStorage.getItem("ecoCicloToken");
     const storedUser = localStorage.getItem("ecoCicloUser");
 
     if (token && storedUser) {
@@ -66,7 +65,6 @@ export function AuthProvider({ children }) {
     setUser(null);
     localStorage.removeItem('ecoCicloUser');
     localStorage.removeItem('ecoCicloToken');
-    localStorage.removeItem('token');
   };
 
   return (
