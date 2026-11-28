@@ -41,11 +41,9 @@ function ProfilePage() {
     onGerenciarAssociacoes: () => navigate('/gerenciar-associacao'),
   }
 
-  // 3. FUNÇÃO DE LOGOUT ATUALIZADA AQUI PARA MATAR O TOKEN
-  function handleLogout() { 
-    localStorage.removeItem('token') // Apaga o token de segurança
-    if (logout) logout()             // Limpa os dados do usuário da memória
-    navigate('/login')               // Manda para a tela de login
+  function handleLogout() {
+    if (logout) logout()
+    navigate('/login', { replace: true })
   }
 
   function handleVoltar() {
