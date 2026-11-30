@@ -1,111 +1,57 @@
-import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "../../../context/AuthContext";
-import { api } from "../../../shared/services/api";
-import { listarRecompensas, resgatarRecompensa, listarResgates } from "../services/recompensaService";
+import { useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import {
+  buscarUsuarioAtual,
+  listarRecompensas,
+  resgatarRecompensa,
+} from "../services/recompensaService";
 
-function extrairPontos(usuario) {
-  const valores = [
-    usuario?.pontos,
-    usuario?.pontuacao,
-    usuario?.saldoPontos,
-    usuario?.pontosAcumulados,
-    usuario?.totalPontos,
-    usuario?.coletasPontos,
-  ];
+const FAVORITAS_CHAVE = "recompensas:favoritas";
 
-  const encontrado = valores.find((valor) => valor !== undefined && valor !== null && valor !== "");
-  const numero = Number(encontrado);
+function normalizarNumero(valor) {
+  const numero = Number(valor);
   return Number.isFinite(numero) ? numero : 0;
 }
 
-function mapearCategoria(valor) {
-  const texto = String(valor || "").toLowerCase();
-
-  if (texto.includes("voucher") || texto.includes("cupom")) return "Voucher";
-  if (texto.includes("produto") || texto.includes("item")) return "Produto";
-  if (texto.includes("kit")) return "Kit";
-  return valor || "Geral";
-}
-
-function emojiDaCategoria(categoria, nome) {
-  const texto = `${categoria || ""} ${nome || ""}`.toLowerCase();
-  if (texto.includes("voucher") || texto.includes("cupom")) return "🎟️";
-  if (texto.includes("produto") || texto.includes("kit")) return "🎁";
-  if (texto.includes("sacola")) return "🛍️";
-  if (texto.includes("copo")) return "🥤";
-  if (texto.includes("composteira") || texto.includes("plant")) return "🌱";
-  return "♻️";
-}
-
-function corDaCategoria(categoria) {
-  const texto = String(categoria || "").toLowerCase();
-  if (texto.includes("voucher")) return "verde";
-  if (texto.includes("produto")) return "azul";
-  if (texto.includes("kit")) return "amarelo";
-  return "roxo";
-}
-
-function normalizarRecompensa(recompensa, pontosAtuais) {
-  const pontos = Number(
-    recompensa?.custoPontos ??
-      recompensa?.pontos ??
-      recompensa?.custo ??
-      recompensa?.valorPontos ??
-      0
-  );
-  const quantidade = Number(
-    recompensa?.quantidadeDisponivel ??
-      recompensa?.quantidade ??
-      recompensa?.estoque ??
-      recompensa?.stock ??
-      0
-  );
-  const ativa =
-    recompensa?.disponivel ??
-    recompensa?.ativa ??
-    recompensa?.active ??
-    (recompensa?.status === "ATIVA" || recompensa?.status === "ativa" || true);
-
-  const disponivel =
-    ativa &&
-    Number.isFinite(pontos) &&
-    pontosAtuais >= pontos &&
-    (Number.isFinite(quantidade) ? quantidade > 0 : true);
-
-  const categoria = mapearCategoria(recompensa?.categoria ?? recompensa?.tipo ?? recompensa?.grupo);
-
+function normalizarRecompensa(recompensa) {
   return {
-    id: recompensa?.id,
-    nome: recompensa?.nome || recompensa?.titulo || "Recompensa",
-    desc: recompensa?.descricao || recompensa?.descricaoCurta || "Sem descrição cadastrada.",
-    categoria,
-    emoji: recompensa?.emoji || emojiDaCategoria(categoria, recompensa?.nome || recompensa?.titulo),
-    cor: recompensa?.cor || corDaCategoria(categoria),
-    custo: pontos,
-    quantidade,
-    imagem: recompensa?.imagem || recompensa?.foto || recompensa?.urlImagem || "",
-    status: disponivel ? "disponivel" : "bloqueado",
-    ativa,
+    id: recompensa.id,
+    nome: recompensa.nome ?? "Recompensa",
+    descricao: recompensa.descricao ?? "",
+    custoPontos: normalizarNumero(recompensa.custoPontos),
+    quantidadeDisponivel: normalizarNumero(recompensa.quantidadeDisponivel),
+    disponivel: recompensa.disponivel === true,
   };
 }
 
-function calcularProximoNivel(pontosAtuais) {
-  const base = 500;
-  return Math.max(base, Math.ceil((pontosAtuais + 1) / base) * base);
+function removerAcentos(valor) {
+  return String(valor)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function lerFavoritas() {
+  try {
+    const valor = JSON.parse(localStorage.getItem(FAVORITAS_CHAVE));
+    return Array.isArray(valor) ? new Set(valor.map((id) => String(id))) : new Set();
+  } catch {
+    return new Set();
+  }
 }
 
 export function useRecompensas() {
-  const { user, refreshUser } = useAuth();
   const [pontosAtuais, setPontosAtuais] = useState(0);
+  const [doadorId, setDoadorId] = useState("");
   const [recompensas, setRecompensas] = useState([]);
   const [busca, setBusca] = useState("");
-  const [categoria, setCategoria] = useState("Todas as categorias");
+  const [filtro, setFiltro] = useState("todas");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [resgatandoId, setResgatandoId] = useState("");
-  const [mensagem, setMensagem] = useState("");
-  const recarregar = () => setReloadKey((valor) => valor + 1);
+  const [favoritas, setFavoritas] = useState(() => lerFavoritas());
+  const resgatandoRef = useRef(false);
 
   useEffect(() => {
     let ativo = true;
@@ -113,53 +59,27 @@ export function useRecompensas() {
     async function carregarDados() {
       setLoading(true);
       setError("");
-      setMensagem("");
 
       try {
-        const [recompensasResponse, usuarioResponse] = await Promise.all([
+        const [usuario, lista] = await Promise.all([
+          buscarUsuarioAtual(),
           listarRecompensas(),
-          api.get("/api/usuarios/me").catch(() => null),
         ]);
 
-        const usuarioAtual = usuarioResponse?.data || user || {};
-        const pontos = extrairPontos(usuarioAtual);
-        
-        const resgatesResponse = usuarioAtual.id 
-          ? await listarResgates({ doadorId: usuarioAtual.id }).catch(() => []) 
-          : [];
-        
-        const resgatadosIds = new Set(
-          Array.isArray(resgatesResponse) ? resgatesResponse.map(r => r.recompensaId || r.recompensa?.id).filter(Boolean) : []
+        if (!ativo) return;
+
+        setDoadorId(usuario?.id ? String(usuario.id) : "");
+        setPontosAtuais(normalizarNumero(usuario?.pontuacao));
+        setRecompensas(
+          Array.isArray(lista) ? lista.map(normalizarRecompensa) : []
         );
-
-        const lista = Array.isArray(recompensasResponse)
-          ? recompensasResponse.map((item) => {
-              const norm = normalizarRecompensa(item, pontos);
-              if (resgatadosIds.has(norm.id)) {
-                norm.status = "resgatado";
-              }
-              return norm;
-            })
-          : [];
-
+      } catch {
         if (!ativo) return;
-
-        setPontosAtuais(pontos);
-        setRecompensas(lista);
-      } catch (err) {
-        if (!ativo) return;
-
-        const mensagem =
-          err.response?.data?.message ||
-          err.response?.data?.error ||
-          "Nao foi possivel carregar as recompensas.";
-        setError(mensagem);
+        setError("Não foi possível carregar as recompensas.");
         setRecompensas([]);
-        setPontosAtuais(extrairPontos(user));
+        setPontosAtuais(0);
       } finally {
-        if (ativo) {
-          setLoading(false);
-        }
+        if (ativo) setLoading(false);
       }
     }
 
@@ -168,80 +88,134 @@ export function useRecompensas() {
     return () => {
       ativo = false;
     };
-  }, [reloadKey, user]);
+  }, [reloadKey]);
 
-  async function resgatar(item) {
-    if (!user?.id) {
-      setError("Nao foi possivel identificar o doador logado.");
-      return;
-    }
+  const recarregar = () => setReloadKey((valor) => valor + 1);
 
-    if (!item?.id) return;
+  const carregarAposErroOuSucesso = async () => {
+    const [usuario, lista] = await Promise.all([
+      buscarUsuarioAtual(),
+      listarRecompensas(),
+    ]);
 
-    setResgatandoId(item.id);
-    setError("");
-    setMensagem("");
+    setDoadorId(usuario?.id ? String(usuario.id) : "");
+    setPontosAtuais(normalizarNumero(usuario?.pontuacao));
+    setRecompensas(Array.isArray(lista) ? lista.map(normalizarRecompensa) : []);
+  };
+
+  async function resgatar(recompensa) {
+    if (!doadorId || !recompensa?.id || resgatandoRef.current) return false;
+
+    resgatandoRef.current = true;
+    setResgatandoId(String(recompensa.id));
 
     try {
-      await resgatarRecompensa(item.id, { doadorId: user.id });
-      await refreshUser?.();
-      setMensagem("Resgate realizado. A recompensa ficou aguardando retirada.");
-      recarregar();
-    } catch (err) {
-      const mensagemErro =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Nao foi possivel resgatar a recompensa.";
-      setError(mensagemErro);
+      await resgatarRecompensa(recompensa.id, { doadorId });
+      try {
+        await carregarAposErroOuSucesso();
+      } catch {
+        setError("Não foi possível atualizar os dados após o resgate.");
+      }
+      toast.success("Recompensa resgatada! Retire com a associação.");
+      return true;
+    } catch {
+      toast.error(
+        "Não foi possível resgatar. Verifique seus pontos e o estoque e tente novamente."
+      );
+      try {
+        await carregarAposErroOuSucesso();
+      } catch {
+        setError("Não foi possível atualizar os dados após o erro.");
+      }
+      return false;
     } finally {
+      resgatandoRef.current = false;
       setResgatandoId("");
     }
   }
 
-  const categoriasDisponiveis = useMemo(() => {
-    const categoriasUnicas = [...new Set(recompensas.map((item) => item.categoria).filter(Boolean))];
-    return ["Todas as categorias", ...categoriasUnicas];
-  }, [recompensas]);
+  const alternarFavorita = (id) => {
+    setFavoritas((atuais) => {
+      const novas = new Set(atuais);
+      if (novas.has(String(id))) novas.delete(String(id));
+      else novas.add(String(id));
+
+      try {
+        localStorage.setItem(FAVORITAS_CHAVE, JSON.stringify([...novas]));
+      } catch {
+        // Favoritos continuam disponíveis nesta sessão.
+      }
+      return novas;
+    });
+  };
+
+  const contagens = useMemo(() => ({
+    todas: recompensas.length,
+    disponiveis: recompensas.filter(
+      (item) =>
+        item.disponivel &&
+        item.quantidadeDisponivel > 0 &&
+        pontosAtuais >= item.custoPontos
+    ).length,
+    favoritas: recompensas.filter((item) => favoritas.has(String(item.id))).length,
+  }), [recompensas, pontosAtuais, favoritas]);
 
   const recompensasFiltradas = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
+    const termo = removerAcentos(busca.trim());
 
     return recompensas.filter((item) => {
-      if (item.status === "resgatado") return false;
-
-      const passaCategoria =
-        categoria === "Todas as categorias" || item.categoria === categoria;
+      const passaFiltro =
+        filtro === "todas" ||
+        (filtro === "disponiveis" &&
+          item.disponivel &&
+          item.quantidadeDisponivel > 0 &&
+          pontosAtuais >= item.custoPontos) ||
+        (filtro === "favoritas" && favoritas.has(String(item.id)));
 
       const passaBusca =
-        !termo ||
-        [item.nome, item.desc, item.categoria]
-          .filter(Boolean)
-          .some((campo) => campo.toString().toLowerCase().includes(termo));
+        !termo || removerAcentos(item.nome).includes(termo);
 
-      return passaCategoria && passaBusca;
+      return passaFiltro && passaBusca;
     });
-  }, [busca, categoria, recompensas]);
+  }, [recompensas, busca, filtro, pontosAtuais, favoritas]);
 
-  const disponiveis = useMemo(
-    () => recompensas.filter((item) => item.status === "disponivel").length,
-    [recompensas]
+  const proximaRecompensa = useMemo(
+    () =>
+      recompensas
+        .filter(
+          (item) =>
+            item.disponivel &&
+            item.quantidadeDisponivel > 0 &&
+            pontosAtuais < item.custoPontos
+        )
+        .sort((a, b) => a.custoPontos - b.custoPontos)[0] || null,
+    [recompensas, pontosAtuais]
   );
+
+  const formatarNumero = (valor) => {
+    const numero = normalizarNumero(valor);
+    return new Intl.NumberFormat("pt-BR", {
+      maximumFractionDigits: 2,
+    }).format(numero);
+  };
 
   return {
     pontosAtuais,
     recompensas,
     recompensasFiltradas,
-    categoriasDisponiveis,
-    disponiveis,
+    contagens,
+    proximaRecompensa,
     busca,
     setBusca,
-    categoria,
-    setCategoria,
+    filtro,
+    setFiltro,
     loading,
     error,
-    mensagem,
     resgatandoId,
+    favoritas,
+    alternarFavorita,
     resgatar,
     recarregar,
+    formatarNumero,
   };
 }
