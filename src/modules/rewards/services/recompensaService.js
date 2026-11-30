@@ -59,6 +59,11 @@ export async function resgatarRecompensa(id, payload) {
   return response.data;
 }
 
+export async function buscarUsuarioAtual() {
+  const response = await api.get("/api/usuarios/me");
+  return response.data;
+}
+
 export async function confirmarRetiradaRecompensa(resgateId) {
   const response = await api.patch(recompensaEndpoints.confirmarRetirada(resgateId));
   return response.data;
