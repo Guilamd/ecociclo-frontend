@@ -160,23 +160,6 @@ async function contarColetasConcluidas(coletorId) {
   }
 }
 
-const CONFIGURACOES_COLETOR = [
-  { id: 'meus-enderecos', label: 'Gerenciar endereços', icon: 'map', action: 'onMeusEnderecos' },
-  { id: 'novo-endereco', label: 'Adicionar novo endereço', icon: 'plus', action: 'onNovoEndereco' },
-  { id: 'minhas-coletas', label: 'Minhas coletas', icon: 'box', action: 'onMinhasColetas' },
-  { id: 'minhas-avaliacoes', label: 'Minhas avaliações', icon: 'star', action: 'onMinhasAvaliacoes' },
-];
-
-const CONFIGURACOES_ADMIN = [
-  { id: 'gerenciar-recompensas', label: 'Gerenciar Recompensas', icon: 'star', action: 'onGerenciarRecompensas' },
-  { id: 'gerenciar-associacoes', label: 'Gerenciar Associações', icon: 'users', action: 'onGerenciarAssociacoes' },
-];
-
-const CONFIGURACOES_DOADOR = [
-  { id: 'meus-enderecos', label: 'Gerenciar endereços', icon: 'map', action: 'onMeusEnderecos' },
-  { id: 'novo-endereco', label: 'Adicionar novo endereço', icon: 'plus', action: 'onNovoEndereco' },
-];
-
 export function useProfilePage() {
   const { user } = useAuth();
 
@@ -185,10 +168,6 @@ export function useProfilePage() {
   const [error, setError] = useState(null);
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(lerPreferenciaNotificacoes);
   const [reloadTick, setReloadTick] = useState(0);
-  // Compatibilidade temporária com ProfilePage.jsx legado até a execução da TASK 02.
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
 
   const recarregar = useCallback(() => {
     setReloadTick((prev) => prev + 1);
@@ -298,13 +277,6 @@ export function useProfilePage() {
   const tipoUsuario = usuario.tipoUsuario;
   const iniciais = gerarIniciais(usuario.nome);
 
-  const configuracoes =
-    perfilCodigo === 'ADMINISTRADOR'
-      ? CONFIGURACOES_ADMIN
-      : perfilCodigo === 'COLETOR'
-        ? CONFIGURACOES_COLETOR
-        : CONFIGURACOES_DOADOR;
-
   return {
     usuario,
     setUsuario,
@@ -316,8 +288,5 @@ export function useProfilePage() {
     notificacoesAtivas,
     alternarNotificacoes,
     recarregar,
-    isDesktop,
-    setIsDesktop,
-    configuracoes,
   };
 }
