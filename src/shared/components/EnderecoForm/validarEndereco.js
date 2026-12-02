@@ -16,11 +16,12 @@ export const ESTADOS = [
 
 const temNumero = (texto) => /\d/.test(texto);
 
-export function validarEndereco(endereco) {
+export function validarEndereco(endereco, opcoes = {}) {
+  const { exigirNome = true } = opcoes;
   const erros = {};
   const { nome, cep, logradouro, numero, bairro, cidade, estado } = endereco;
 
-  if (!nome.trim()) erros.nome = 'Informe um nome para o endereço.';
+  if (exigirNome && !nome.trim()) erros.nome = 'Informe um nome para o endereço.';
 
   if (!cep.trim()) erros.cep = 'Informe o CEP.';
   else if (cep.replace(/\D/g, '').length !== 8) erros.cep = 'CEP inválido.';

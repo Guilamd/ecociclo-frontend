@@ -9,6 +9,8 @@ const STATUS = {
   SEM_ESTOQUE: { label: 'Sem estoque', tone: 'warning' },
   HOJE: { label: 'Hoje', tone: 'warning' },
   EM_BREVE: { label: 'Em breve', tone: 'neutral' },
+  ATIVA: { label: 'Ativa', tone: 'success' },
+  INATIVA: { label: 'Inativa', tone: 'neutral' },
 };
 
 export function StatusBadge({ status, children }) {
