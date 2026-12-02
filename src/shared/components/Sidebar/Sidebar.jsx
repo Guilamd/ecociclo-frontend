@@ -54,7 +54,8 @@ export function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
-  const perfil = String(user?.perfil ?? '').toUpperCase();
+  const perfilBruto = String(user?.perfil ?? '').toUpperCase();
+  const perfil = perfilBruto === 'ADMIN' ? 'ADMINISTRADOR' : perfilBruto;
   const itens = MENU_POR_PERFIL[perfil] ?? MENU_POR_PERFIL.DOADOR;
 
   const sair = () => {
