@@ -61,6 +61,11 @@ describe('filtrarColetas', () => {
     expect(ids({ busca: 'PLÁSTICO' })).toEqual(['2']);
   });
 
+  it('busca pelo nome do doador quando a coleta tem doador', () => {
+    const comDoador = [{ ...lista[0], doador: { nome: 'Maria Souza' } }, ...lista.slice(1)];
+    expect(filtrarColetas(comDoador, { busca: 'maria' }, hoje).map((c) => c.id)).toEqual([lista[0].id]);
+  });
+
   it('busca por endereço', () => {
     expect(ids({ busca: 'bradesco' })).toEqual(['1', '2']);
   });

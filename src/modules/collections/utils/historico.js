@@ -54,7 +54,7 @@ export function filtrarColetas(coletas, { busca = '', status = 'TODOS', periodo 
     if (!dentroDoPeriodo(coleta.dataColeta, periodo, hoje)) return false;
     if (!termo) return true;
 
-    const alvo = normalizarTexto(`${coleta.doacao?.nome} ${coleta.endereco?.completo}`);
+    const alvo = normalizarTexto(`${coleta.doacao?.nome} ${coleta.endereco?.completo} ${coleta.doador?.nome ?? ''}`);
     return alvo.includes(termo);
   });
 }
