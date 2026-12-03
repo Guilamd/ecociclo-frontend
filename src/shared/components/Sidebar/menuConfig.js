@@ -13,7 +13,7 @@ export const MENU_POR_PERFIL = {
         { label: 'Minhas recompensas', to: '/minhas-recompensas', match: ['/detalhes-recompensas'] },
       ],
     },
-    { label: 'Histórico', to: '/historico', match: ['/detalhes-coleta', '/minhas-doacoes'], icon: Clock },
+    { label: 'Histórico', to: '/historico', match: ['/detalhes-coleta', '/minhas-doacoes', '/avaliar-coletor'], icon: Clock },
     { label: 'Perfil', to: '/perfil', match: ['/editar-perfil', '/meus-enderecos', '/novo-endereco'], icon: User },
   ],
   COLETOR: [
