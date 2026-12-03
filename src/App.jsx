@@ -9,7 +9,6 @@ import CriarConta from './modules/auth/pages/CriarConta.jsx';
 import ProfilePage from './modules/profile/pages/ProfilePage.jsx';
 import AvaliarColetor from './modules/feedback/pages/Avaliarcoletor.jsx';
 import RecuperarSenha from './modules/auth/pages/RecuperarSenha.jsx';
-import NovoEndereco from './modules/profile/pages/NovoEndereco.jsx';
 import EditarPerfil from './modules/profile/pages/EditarPerfil.jsx';
 import AgendarDoacao from './modules/collections/pages/AgendarDoacao.jsx';
 import MinhasAvaliacoes from './modules/feedback/pages/MinhasAvaliacoes.jsx';
@@ -47,7 +46,7 @@ function App() {
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/editar-perfil" element={<EditarPerfil />} />
           <Route path="/meus-enderecos" element={<MeusEnderecos />} />
-          <Route path="/novo-endereco" element={<NovoEndereco />} />
+          <Route path="/novo-endereco" element={<Navigate to="/meus-enderecos" replace />} />
         </Route>
 
         <Route element={<ProtectedRoute perfis={['DOADOR']} />}>
