@@ -1,182 +1,153 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Recycle, Package, Star, Bell, Weight, Calendar, MapPin, User, ChevronRight, Search } from 'lucide-react';
-import '../styles/ColetorDashboard.css';
-import { Navigation } from '../../../shared/components/Navigation/Navigation.jsx';
-import { useColetorDashboard } from '../hooks/useColetorDashboard';
+import { useNavigate } from "react-router-dom";
+import { Map as MapIcon, Package, RefreshCw, Search, Star, Weight } from "lucide-react";
+import {
+  AppLayout,
+  Button,
+  DataTable,
+  EmptyState,
+  Loading,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+} from "../../../shared/components";
+import { useColetorDashboard } from "../hooks/useColetorDashboard";
+import { rotuloData } from "../../collections/utils/coletasDisponiveis";
+import "../styles/ColetorDashboard.css";
 
-const LIMITE_COLETAS_VISIVEIS = 3;
+const formatarNumero = (valor, casas = 0) =>
+  Number(valor).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas || 1 });
+
+const colunas = [
+  {
+    key: "material",
+    header: "Material",
+    render: (c) => (
+      <div className="cdash-celula">
+        <strong>{c.doacao.nome}</strong>
+        {c.doador?.nome && <span>Doador: {c.doador.nome}</span>}
+      </div>
+    ),
+  },
+  {
+    key: "data",
+    header: "Data e horário",
+    render: (c) => {
+      const rotulo = rotuloData(c.dataColeta);
+      return rotulo.hoje ? rotulo.texto : `${c.data} · ${c.horario}`;
+    },
+  },
+  { key: "endereco", header: "Endereço", render: (c) => c.endereco.completo },
+  {
+    key: "peso",
+    header: "Peso",
+    render: (c) => (c.doacao.peso != null ? `${formatarNumero(c.doacao.peso)} kg` : "—"),
+  },
+  { key: "status", header: "Status", render: (c) => <StatusBadge status={c.status} /> },
+];
 
 export function ColetorDashboard() {
   const navigate = useNavigate();
-  const [showNotifications, setShowNotifications] = useState(false);
-  const notifRef = useRef(null);
-  
-  const { totalColetas, pesoTotal, avaliacao, coletas, loading, error, saudacao } = useColetorDashboard();
+  const {
+    primeiroNome,
+    coletasFeitas,
+    pesoTotal,
+    avaliacao,
+    disponiveis,
+    recentes,
+    total,
+    carregando,
+    erro,
+    recarregar,
+  } = useColetorDashboard();
 
-  // Fecha o popover ao clicar fora dele
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (notifRef.current && !notifRef.current.contains(event.target)) {
-        setShowNotifications(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const verDisponiveis = () => navigate("/coletas-disponiveis");
 
-  const stats = [
-    {
-      id: 1,
-      label: 'Coletas feitas',
-      value: String(totalColetas || 0),
-      icon: <Package className="stat-icon package" size={24} />,
-      colorClass: 'blue'
-    },
-    {
-      id: 2,
-      label: 'Peso total',
-      value: `${pesoTotal || 0} kg`,
-      icon: <Weight className="stat-icon weight" size={24} />,
-      colorClass: 'green'
-    },
-    {
-      id: 3,
-      label: 'Avaliação',
-      value: String(avaliacao || 'N/A'),
-      icon: <Star className="stat-icon star" size={24} />,
-      colorClass: 'yellow'
-    }
-  ];
+  let conteudo;
+  if (carregando) {
+    conteudo = <Loading what="suas coletas" />;
+  } else if (erro) {
+    conteudo = (
+      <EmptyState
+        icon={<Package size={24} />}
+        title="Não foi possível carregar suas coletas"
+        description={erro}
+        action={<Button variant="secondary" onClick={recarregar}>Tentar novamente</Button>}
+      />
+    );
+  } else if (recentes.length === 0) {
+    conteudo = (
+      <EmptyState
+        icon={<Package size={24} />}
+        title="Você ainda não aceitou nenhuma coleta"
+        description="Aceite uma coleta disponível para ela aparecer aqui."
+      />
+    );
+  } else {
+    conteudo = <DataTable columns={colunas} rows={recentes} total={total} itemLabel="coletas" />;
+  }
 
   return (
-    <div className="app-container">
-        <Navigation />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Coletor"
+        title={`Olá, ${primeiroNome}`}
+        subtitle="Pronto para coletar hoje?"
+        actions={
+          <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+            Atualizar
+          </Button>
+        }
+      />
 
-      <main className="collector-dashboard-main">
-        <div className="collector-dashboard-container">
+      <div className="cdash-stats">
+        <StatCard icon={<Package size={20} />} value={coletasFeitas} label="Coletas feitas" tone="blue" />
+        <StatCard
+          icon={<Weight size={20} />}
+          value={`${formatarNumero(pesoTotal)} kg`}
+          label="Peso total coletado"
+          tone="green"
+        />
+        <StatCard
+          icon={<Star size={20} />}
+          value={
+            avaliacao != null ? (
+              <>
+                {formatarNumero(avaliacao, 1)} <small className="cdash-de5">de 5</small>
+              </>
+            ) : (
+              "—"
+            )
+          }
+          label="Sua avaliação"
+          tone="teal"
+        />
+      </div>
 
-          {/* Cabeçalho superior */}
-          <header className="top-header">
-            <h2 className="top-title">Dashboard</h2>
-            <div className="notification-wrapper" ref={notifRef}>
-              <button
-                className="icon-button"
-                onClick={() => setShowNotifications(!showNotifications)}
-                aria-label="Notificações"
-              >
-                <Bell size={20} />
-              </button>
-
-              {/* Popover de notificações */}
-              {showNotifications && (
-                <div className="notification-popover">
-                  <div className="notification-popover-header">
-                    <span className="notification-popover-title">Notificações</span>
-                  </div>
-                  <div className="notification-popover-body">
-                    <div className="notification-empty">
-                      <Bell size={32} className="notification-empty-icon" />
-                      <p>Nenhuma notificação no momento</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </header>
-
-          {/* Seção de saudação */}
-          <section className="greeting-section">
-            <h1 className="greeting-title">Olá, {saudacao}! 👏</h1>
-            <p className="greeting-subtitle">Pronto para coletar hoje?</p>
-          </section>
-
-          {/* Cards de estatísticas */}
-          <section className="collector-dashboard-stats">
-            {stats.map((stat) => (
-              <div key={stat.id} className="stat-card">
-                <div className={`stat-icon-naked ${stat.colorClass}`}>
-                  {stat.icon}
-                </div>
-                <div className="stat-info">
-                  <span className="stat-label">{stat.label}</span>
-                  <span className="stat-value">{stat.value}</span>
-                </div>
-              </div>
-            ))}
-          </section>
-
-          {/* Botão de buscar novas coletas */}
-          <button
-            className="btn-buscar-coletas"
-            onClick={() => navigate('/coletas-disponiveis')}
-          >
-            <Search size={20} />
-            <span>Ver coletas disponíveis</span>
-          </button>
-
-          {/* Seção de minhas coletas */}
-          <section className="minhas-coletas-section">
-            <div className="minhas-coletas-header">
-              <h3 className="minhas-coletas-title">Minhas coletas</h3>
-              <button
-                className="ver-todas-btn"
-                onClick={() => navigate('/minhas-coletas')}
-              >
-                Ver todas <ChevronRight size={16} />
-              </button>
-            </div>
-
-            <div className="coletas-list">
-              {loading ? (
-                <p>Carregando coletas...</p>
-              ) : error ? (
-                <p className="error-message">{error}</p>
-              ) : coletas.length === 0 ? (
-                <p>Nenhuma coleta encontrada.</p>
-              ) : (
-                coletas.slice(0, LIMITE_COLETAS_VISIVEIS).map((coleta) => (
-                <div key={coleta.id} className="coleta-card">
-                  <div className="coleta-card-top">
-                    <div className="coleta-tipo">
-                      <Recycle size={18} className="coleta-tipo-icon" />
-                      <span className="coleta-tipo-text">{coleta.tipo}</span>
-                    </div>
-
-                    <span className={`coleta-status ${coleta.statusClass}`}>
-                      {coleta.statusLabel}
-                    </span>
-                  </div>
-
-                  <div className="coleta-detalhes">
-                    <div className="coleta-detalhe-item">
-                      <Calendar size={14} />
-                      <span>{coleta.data}</span>
-                    </div>
-
-                    <div className="coleta-detalhe-item">
-                      <MapPin size={14} />
-                      <span>{coleta.endereco}</span>
-                    </div>
-
-                    <div className="coleta-detalhe-item">
-                      <Weight size={14} />
-                      <span>Peso estimado: {coleta.peso}</span>
-                    </div>
-                  </div>
-
-                  <div className="coleta-card-bottom">
-                    <span className="coleta-doador">
-                      <User size={12} /> Doador: {coleta.doador}
-                    </span>
-                  </div>
-                </div>
-              )))}
-            </div>
-          </section>
-
+      <section className="cdash-banner">
+        <span className="cdash-banner__icone" aria-hidden="true">
+          <MapIcon size={20} />
+        </span>
+        <div>
+          <strong>
+            {disponiveis === 1
+              ? "1 coleta disponível na sua região"
+              : `${disponiveis} coletas disponíveis na sua região`}
+          </strong>
+          <p>Escolha uma para aceitar e combinar a retirada.</p>
         </div>
-      </main>
-    </div>
+        <Button className="cdash-banner__botao" icon={<Search size={16} />} onClick={verDisponiveis}>
+          Ver coletas disponíveis
+        </Button>
+      </section>
+
+      <div className="cdash-secao">
+        <h2>Minhas coletas</h2>
+        <button type="button" className="cdash-ver-todas" onClick={() => navigate("/minhas-coletas")}>
+          Ver todas
+        </button>
+      </div>
+
+      {conteudo}
+    </AppLayout>
   );
 }
