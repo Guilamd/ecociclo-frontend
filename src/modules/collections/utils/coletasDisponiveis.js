@@ -50,3 +50,15 @@ export function filtrarDisponiveis(coletas, { busca = '', material = 'TODOS', da
     );
   });
 }
+
+const formatoHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const formatoDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+
+export function rotuloData(dataColeta, hoje = new Date()) {
+  const data = dataColeta ? new Date(dataColeta) : null;
+  if (!data || Number.isNaN(data.getTime())) return { texto: 'Data não informada', hoje: false };
+
+  const dias = (inicioDoDia(data) - inicioDoDia(hoje)) / 86400000;
+  const dia = dias === 0 ? 'Hoje' : dias === 1 ? 'Amanhã' : formatoDia.format(data);
+  return { texto: `${dia} · ${formatoHora.format(data)}`, hoje: dias === 0 };
+}

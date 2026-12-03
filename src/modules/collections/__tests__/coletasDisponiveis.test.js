@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtrarDisponiveis, listarMateriais, ordenarPorDataAsc } from '../utils/coletasDisponiveis';
+import { filtrarDisponiveis, listarMateriais, ordenarPorDataAsc, rotuloData } from '../utils/coletasDisponiveis';
 
 const hoje = new Date(2026, 11, 3, 10, 0);
 
@@ -66,5 +66,23 @@ describe('filtrarDisponiveis', () => {
 
   it('combina material e busca', () => {
     expect(filtrarDisponiveis(coletas, { material: 'Vidro', busca: 'joão' }, hoje)).toEqual([]);
+  });
+});
+
+describe('rotuloData', () => {
+  it('mostra Hoje com o horário', () => {
+    expect(rotuloData('2026-12-03T14:00:00', hoje)).toEqual({ texto: 'Hoje · 14:00', hoje: true });
+  });
+
+  it('mostra Amanhã com o horário', () => {
+    expect(rotuloData('2026-12-04T09:00:00', hoje).texto).toBe('Amanhã · 09:00');
+  });
+
+  it('mostra dia e mês nas outras datas', () => {
+    expect(rotuloData('2026-12-24T15:30:00', hoje).texto).toBe('24/12 · 15:30');
+  });
+
+  it('avisa quando não há data', () => {
+    expect(rotuloData(null, hoje).texto).toBe('Data não informada');
   });
 });
