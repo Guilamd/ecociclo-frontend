@@ -9,8 +9,8 @@ export const MENU_POR_PERFIL = {
       label: 'Recompensas',
       icon: Gift,
       children: [
-        { label: 'Disponíveis', to: '/recompensas', match: ['/detalhes-recompensas'] },
-        { label: 'Minhas recompensas', to: '/minhas-recompensas' },
+        { label: 'Disponíveis', to: '/recompensas' },
+        { label: 'Minhas recompensas', to: '/minhas-recompensas', match: ['/detalhes-recompensas'] },
       ],
     },
     { label: 'Histórico', to: '/historico', match: ['/detalhes-coleta', '/minhas-doacoes'], icon: Clock },
