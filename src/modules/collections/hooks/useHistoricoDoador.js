@@ -4,6 +4,7 @@ import { api } from "../../../shared/services/api";
 import { useAuth } from "../../../context/AuthContext";
 import { listarAvaliacoes } from "../../feedback/services/avaliacaoService";
 import { contarPorStatus, filtrarColetas, ordenarPorDataDesc } from "../utils/historico";
+import { buscarPorIds, mensagemDeErro, montarEndereco } from "../utils/agendamentos";
 
 const formatoData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const formatoHora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -11,34 +12,6 @@ const formatoHora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: 
 function formatar(formato, valor) {
   const data = valor ? new Date(valor) : null;
   return data && !Number.isNaN(data.getTime()) ? formato.format(data) : "--";
-}
-
-function montarEndereco(endereco) {
-  if (!endereco) return { completo: "Endereço não informado" };
-
-  const rua = [endereco.logradouro, endereco.numero].filter(Boolean).join(", ");
-  const cidade = [endereco.cidade, endereco.estado].filter(Boolean).join("/");
-  const completo = [rua, endereco.bairro, cidade].filter(Boolean).join(" - ");
-
-  return { ...endereco, completo: completo || "Endereço não informado" };
-}
-
-function mensagemDeErro(erro, padrao) {
-  return erro?.response?.data?.message || erro?.response?.data?.error || padrao;
-}
-
-async function buscarPorIds(ids, buscar) {
-  const mapa = new Map();
-  await Promise.all(
-    ids.map(async (id) => {
-      try {
-        mapa.set(id, await buscar(id));
-      } catch {
-        mapa.set(id, null);
-      }
-    })
-  );
-  return mapa;
 }
 
 export function useHistoricoDoador() {

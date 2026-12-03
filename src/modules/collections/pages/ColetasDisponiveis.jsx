@@ -1,418 +1,305 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import {
-  Search,
-  Package,
-  MapPin,
-  Clock,
-  Weight,
-  User,
-  CheckCircle,
-  Info,
-  X,
-  Phone,
-  FileText,
-  Hash,
-  Image,
   Calendar,
+  Check,
+  Clock,
+  Droplet,
+  FileText,
+  Laptop,
+  Map as MapIcon,
+  MapPin,
+  Milk,
+  Phone,
   RefreshCw,
-  AlertCircle,
-  Zap,
+  Recycle,
+  Search,
+  User,
+  Weight,
+  Wine,
+  X,
 } from "lucide-react";
-
-import { Navigation } from "../../../shared/components/Navigation/Navigation";
-import { useAuth } from "../../../context/AuthContext";
-import useColetasDisponiveis from "../hooks/useColetasDisponiveis";
+import {
+  AppLayout,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Input,
+  Loading,
+  Modal,
+  PageHeader,
+  Select,
+  StatCard,
+} from "../../../shared/components";
+import { useColetasDisponiveis } from "../hooks/useColetasDisponiveis";
+import { FILTROS_DATA, rotuloData } from "../utils/coletasDisponiveis";
 import "../styles/ColetasDisponiveis.css";
 
-function formatarEnderecoCurto(endereco) {
-  if (!endereco) return "Endereco nao informado";
+const MATERIAIS = {
+  Papel: { icone: FileText, tom: "blue" },
+  Plástico: { icone: Milk, tom: "red" },
+  Vidro: { icone: Wine, tom: "green" },
+  Metal: { icone: Recycle, tom: "neutral" },
+  Eletrônicos: { icone: Laptop, tom: "purple" },
+  "Óleo de cozinha": { icone: Droplet, tom: "yellow" },
+};
 
-  const partes = [endereco.logradouro, endereco.bairro, endereco.cidade].filter(Boolean);
-  if (partes.length === 0) return "Endereco nao informado";
+const formatarPeso = (peso) =>
+  peso != null ? `${Number(peso).toLocaleString("pt-BR")} kg` : "Não informado";
 
-  return partes.join(" - ");
+function IconeMaterial({ nome }) {
+  const { icone: Icone, tom } = MATERIAIS[nome] || { icone: Recycle, tom: "neutral" };
+  return (
+    <span className={`cd-material cd-material--${tom}`} aria-hidden="true">
+      <Icone size={18} />
+    </span>
+  );
 }
 
-function ColetaCard({ coleta, onAbrirDetalhes, onAceitar, aceitando, index }) {
-  const podeAceitar = coleta.status === "PENDENTE";
+function CardColeta({ coleta, ocupado, onDetalhes, onRecusar, onAceitar }) {
+  const data = rotuloData(coleta.dataColeta);
+  const { logradouro, numero, bairro, cidade } = coleta.endereco;
 
   return (
-    <article className="cd-card" style={{ animationDelay: `${index * 65}ms` }}>
-      <div className="cd-stripe" />
+    <article className="cd-card">
+      <header className="cd-card__topo">
+        <IconeMaterial nome={coleta.doacao.nome} />
+        <h3>{coleta.doacao.nome}</h3>
+        <span className={`cd-quando ${data.hoje ? "cd-quando--hoje" : ""}`}>{data.hoje ? "Hoje" : "Em breve"}</span>
+      </header>
 
-      <div className="cd-card-inner">
-        <div className="cd-card-header">
-          <div className="cd-card-title">
-            <div className="cd-material-icon">
-              <Package size={18} />
-            </div>
-            <div>
-              <h3>{coleta.doacao.nome}</h3>
-              <span className="cd-card-desc">
-                {coleta.observacoes || "Sem observacoes adicionais."}
-              </span>
-            </div>
-          </div>
-          <div className={`cd-status ${coleta.statusClass || ""}`}>
-            <CheckCircle size={12} />
-            {coleta.statusLabel || coleta.status}
-          </div>
-        </div>
+      <ul className="cd-card__info">
+        <li>
+          <Calendar size={14} aria-hidden="true" />
+          {data.texto}
+        </li>
+        <li>
+          <MapPin size={14} aria-hidden="true" />
+          <span>
+            {logradouro ? [logradouro, numero].filter(Boolean).join(", ") : coleta.endereco.completo}
+            {(bairro || cidade) && <small>{[bairro, cidade].filter(Boolean).join(", ")}</small>}
+          </span>
+        </li>
+        <li>
+          <Weight size={14} aria-hidden="true" />
+          Peso estimado: {formatarPeso(coleta.doacao.peso)}
+        </li>
+        <li>
+          <User size={14} aria-hidden="true" />
+          Doador: {coleta.doador?.nome || "Não informado"}
+        </li>
+      </ul>
 
-        <div className="cd-divider" />
-
-        <div className="cd-info">
-          <div className="cd-info-item">
-            <User size={15} className="cd-info-icon" />
-            <div>
-              <span className="cd-info-label">Doador</span>
-              <span className="cd-info-value">{coleta.doador.nome}</span>
-            </div>
-          </div>
-          <div className="cd-info-item">
-            <Weight size={15} className="cd-info-icon" />
-            <div>
-              <span className="cd-info-label">Peso estimado</span>
-              <span className="cd-info-value">
-                {coleta.doacao.peso != null ? `${coleta.doacao.peso} kg` : "Nao informado"}
-              </span>
-            </div>
-          </div>
-          <div className="cd-info-item">
-            <Clock size={15} className="cd-info-icon" />
-            <div>
-              <span className="cd-info-label">Data e horario</span>
-              <span className="cd-info-value">{coleta.dataColetaFormatada}</span>
-            </div>
-          </div>
-          <div className="cd-info-item">
-            <MapPin size={15} className="cd-info-icon" />
-            <div>
-              <span className="cd-info-label">Endereco</span>
-              <span className="cd-info-value">{formatarEnderecoCurto(coleta.endereco)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="cd-footer">
-          <button className="cd-btn-detalhes" onClick={() => onAbrirDetalhes(coleta)}>
-            <Info size={14} />
-            Detalhes
-          </button>
-          {podeAceitar && (
-            <button
-              className="cd-btn cd-btn--aceitar"
-              onClick={() => onAceitar(coleta.id)}
-              disabled={aceitando}
-              type="button"
-            >
-              <CheckCircle size={14} />
-              {aceitando ? "Aceitando..." : "Aceitar coleta"}
-            </button>
-          )}
-        </div>
-      </div>
+      <footer className="cd-card__acoes">
+        <Button variant="secondary" onClick={onDetalhes}>
+          Ver detalhes
+        </Button>
+        <Button variant="ghost" className="cd-recusar" icon={<X size={14} />} onClick={onRecusar} disabled={ocupado}>
+          Recusar
+        </Button>
+        <Button icon={<Check size={14} />} onClick={onAceitar} loading={ocupado}>
+          Aceitar
+        </Button>
+      </footer>
     </article>
   );
 }
 
-function DetalhesModal({ coleta, onFechar, onAceitar, aceitando }) {
-  useEffect(() => {
-    function handleEsc(e) {
-      if (e.key === "Escape") onFechar();
-    }
-
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [onFechar]);
-
-  if (!coleta) return null;
-
-  return (
-    <div className="cd-modal-overlay" onClick={onFechar}>
-      <div className="cd-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="cd-modal-header">
-          <div className="cd-modal-header-left">
-            <div className="cd-modal-icon">
-              <Package size={22} />
-            </div>
-            <div>
-              <h2>{coleta.doacao.nome}</h2>
-              <span className="cd-modal-id">
-                <Hash size={11} />
-                {coleta.id}
-              </span>
-            </div>
-          </div>
-          <button className="cd-modal-close" onClick={onFechar} aria-label="Fechar">
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="cd-modal-scroll">
-          <div className="cd-modal-status-row cd-modal-status-row--top">
-            <span className={`cd-modal-status ${coleta.statusClass || ""}`}>
-              <CheckCircle size={12} />
-              {coleta.statusLabel || coleta.status}
-            </span>
-            <span className="cd-modal-categoria">Agendamento real do sistema</span>
-          </div>
-
-          <div className="cd-modal-divider" />
-
-          <div className="cd-modal-body">
-            <div className="cd-modal-row">
-              <div className="cd-modal-item">
-                <User size={15} className="cd-modal-item-icon" />
-                <div>
-                  <span className="cd-modal-item-label">Doador</span>
-                  <span className="cd-modal-item-value">{coleta.doador.nome}</span>
-                </div>
-              </div>
-              <div className="cd-modal-item">
-                <Phone size={15} className="cd-modal-item-icon" />
-                <div>
-                  <span className="cd-modal-item-label">Telefone</span>
-                  <span className="cd-modal-item-value">{coleta.doador.telefone}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="cd-modal-row">
-              <div className="cd-modal-item">
-                <Calendar size={15} className="cd-modal-item-icon" />
-                <div>
-                  <span className="cd-modal-item-label">Data e horario</span>
-                  <span className="cd-modal-item-value">{coleta.dataColetaFormatada}</span>
-                </div>
-              </div>
-              <div className="cd-modal-item">
-                <Weight size={15} className="cd-modal-item-icon" />
-                <div>
-                  <span className="cd-modal-item-label">Peso estimado</span>
-                  <span className="cd-modal-item-value">
-                    {coleta.doacao.peso != null ? `${coleta.doacao.peso} kg` : "Nao informado"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="cd-modal-item cd-modal-item--full">
-              <MapPin size={15} className="cd-modal-item-icon" />
-              <div>
-                <span className="cd-modal-item-label">Endereco completo</span>
-                <span className="cd-modal-item-value">{coleta.endereco.completo}</span>
-              </div>
-            </div>
-
-            <div className="cd-modal-item cd-modal-item--full">
-              <FileText size={15} className="cd-modal-item-icon" />
-              <div>
-                <span className="cd-modal-item-label">Observacoes</span>
-                <span className="cd-modal-item-value">
-                  {coleta.observacoes || "Nenhuma observacao registrada."}
-                </span>
-              </div>
-            </div>
-
-            <div className="cd-modal-fotos">
-              <span className="cd-modal-fotos-label">
-                <Image size={12} />
-                Imagem da doacao
-              </span>
-              {coleta.doacao.imagem ? (
-                <div className="cd-modal-fotos-grid">
-                  <img src={coleta.doacao.imagem} alt={`Doacao ${coleta.doacao.nome}`} />
-                </div>
-              ) : (
-                <div className="cd-modal-fotos-empty">
-                  <Image size={28} strokeWidth={1.2} />
-                  <span>Sem imagem cadastrada</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {coleta.status === "PENDENTE" && (
-          <div className="cd-modal-actions">
-            <button
-              className="cd-modal-btn cd-modal-btn--aceitar"
-              onClick={() => onAceitar(coleta.id)}
-              disabled={aceitando}
-            >
-              <CheckCircle size={14} />
-              {aceitando ? "Aceitando..." : "Aceitar coleta"}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function ColetasDisponiveis() {
-  const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
   const {
-    busca,
-    setBusca,
-    agendamentosFiltrados,
-    totalAgendamentos,
-    totalFiltrados,
-    loading,
-    error,
-    acaoMensagem,
+    coletas,
+    coletasFiltradas,
+    materiais,
+    filtros,
+    setFiltros,
+    carregando,
+    erro,
     acaoEmAndamentoId,
-    aceitarColeta,
+    aceitar,
+    recusar,
     recarregar,
   } = useColetasDisponiveis();
+  const [detalhe, setDetalhe] = useState(null);
+  const [paraRecusar, setParaRecusar] = useState(null);
 
-  const [coletaDetalhes, setColetaDetalhes] = useState(null);
+  const alterarFiltro = (campo) => (e) => setFiltros((atual) => ({ ...atual, [campo]: e.target.value }));
+  const paraHoje = coletas.filter((c) => rotuloData(c.dataColeta).hoje).length;
+  const pesoTotal = coletas.reduce((total, c) => total + Number(c.doacao.peso || 0), 0);
 
-  useEffect(() => {
-    if (authLoading) return;
+  const aceitarColeta = async (coleta) => {
+    if (await aceitar(coleta.id)) setDetalhe(null);
+  };
 
-    const perfil = user?.perfil?.toUpperCase();
-    const ehColetor = perfil === "COLETOR" || perfil === "ASSOCIACAO";
+  const confirmarRecusa = () => {
+    recusar(paraRecusar.id);
+    setParaRecusar(null);
+    setDetalhe(null);
+  };
 
-    if (!user) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
-    if (!ehColetor) {
-      navigate(perfil === "ADMINISTRADOR" ? "/admin-dashboard" : "/dashboard", {
-        replace: true,
-      });
-    }
-  }, [authLoading, navigate, user]);
-
-  if (authLoading) {
-    return (
-      <div className="cd-page">
-        <main className="cd-main">
-          <div className="cd-container">
-            <header className="cd-header">
-              <p className="cd-kicker">
-                <Zap size={13} />
-                Coletor
-              </p>
-              <h1>Coletas Disponiveis</h1>
-              <p className="cd-header-sub">Carregando seu acesso...</p>
-            </header>
-          </div>
-        </main>
+  let conteudo;
+  if (carregando) {
+    conteudo = <Loading what="coletas" />;
+  } else if (erro) {
+    conteudo = (
+      <EmptyState
+        icon={<MapIcon size={24} />}
+        title="Não foi possível carregar as coletas"
+        description={erro}
+        action={
+          <Button variant="secondary" onClick={recarregar}>
+            Tentar novamente
+          </Button>
+        }
+      />
+    );
+  } else if (coletasFiltradas.length === 0) {
+    conteudo = (
+      <EmptyState
+        icon={<MapIcon size={24} />}
+        title={coletas.length === 0 ? "Nenhuma coleta disponível" : "Nenhuma coleta encontrada"}
+        description={
+          coletas.length === 0
+            ? "Quando um doador agendar uma coleta, ela aparece aqui."
+            : "Tente mudar a busca ou os filtros."
+        }
+      />
+    );
+  } else {
+    conteudo = (
+      <div className="cd-grid">
+        {coletasFiltradas.map((coleta) => (
+          <CardColeta
+            key={coleta.id}
+            coleta={coleta}
+            ocupado={acaoEmAndamentoId === coleta.id}
+            onDetalhes={() => setDetalhe(coleta)}
+            onRecusar={() => setParaRecusar(coleta)}
+            onAceitar={() => aceitarColeta(coleta)}
+          />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="cd-page">
-      <Navigation />
-
-      <main className="cd-main">
-        <div className="cd-container">
-          <header className="cd-header">
-            <p className="cd-kicker">
-              <Zap size={13} />
-              Coletor
-            </p>
-            <h1>Coletas Disponiveis</h1>
-            <p className="cd-header-sub">
-              Agendamentos pendentes carregados diretamente do sistema.
-            </p>
-          </header>
-
-          <section className="cd-resumo">
-            <div className="cd-resumo-card">
-              <div className="cd-resumo-icon">
-                <Package size={22} />
-              </div>
-              <div>
-                <strong>{totalAgendamentos}</strong>
-                <span>Total de agendamentos</span>
-              </div>
-            </div>
-            <div className="cd-resumo-card cd-resumo-card--destaque">
-              <div className="cd-resumo-icon cd-resumo-icon--destaque">
-                <CheckCircle size={22} />
-              </div>
-              <div>
-                <strong>{totalFiltrados}</strong>
-                <span>Exibidos na busca</span>
-              </div>
-            </div>
-          </section>
-
-          <div className="cd-search">
-            <Search size={17} className="cd-search-icon" />
-            <input
-              type="text"
-              placeholder="Pesquisar por doador, endereco, observacao ou ID..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-            />
-          </div>
-
-          {error && (
-            <div className="cd-alerta">
-              <AlertCircle size={16} />
-              <span>{error}</span>
-              <button type="button" className="cd-btn-detalhes" onClick={recarregar}>
-                <RefreshCw size={14} />
-                Tentar novamente
-              </button>
-            </div>
-          )}
-
-          {acaoMensagem && !error && (
-            <div className="cd-alerta cd-alerta--sucesso">
-              <CheckCircle size={16} />
-              <span>{acaoMensagem}</span>
-            </div>
-          )}
-
-          <section className="cd-lista">
-            {loading ? (
-              <div className="cd-empty">
-                <div className="cd-empty-icon">
-                  <Package size={40} strokeWidth={1.2} />
-                </div>
-                <h3>Carregando agendamentos</h3>
-                <span>Aguarde enquanto buscamos os dados do sistema.</span>
-              </div>
-            ) : agendamentosFiltrados.length === 0 ? (
-              <div className="cd-empty">
-                <div className="cd-empty-icon">
-                  <Package size={40} strokeWidth={1.2} />
-                </div>
-                <h3>Nenhum agendamento encontrado</h3>
-                <span>Tente ajustar a busca ou aguarde novos agendamentos pendentes.</span>
-              </div>
-            ) : (
-              agendamentosFiltrados.map((coleta, index) => (
-                <ColetaCard
-                  key={coleta.id}
-                  coleta={coleta}
-                  index={index}
-                  onAbrirDetalhes={setColetaDetalhes}
-                  onAceitar={aceitarColeta}
-                  aceitando={acaoEmAndamentoId === coleta.id}
-                />
-              ))
-            )}
-          </section>
-        </div>
-      </main>
-
-      <DetalhesModal
-        coleta={coletaDetalhes}
-        onFechar={() => setColetaDetalhes(null)}
-        onAceitar={aceitarColeta}
-        aceitando={acaoEmAndamentoId === coletaDetalhes?.id}
+    <AppLayout>
+      <PageHeader
+        eyebrow="Coletas"
+        title="Coletas disponíveis"
+        subtitle="Pedidos abertos na sua região. Aceite um para combinar a retirada."
+        actions={
+          <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+            Atualizar
+          </Button>
+        }
       />
-    </div>
+
+      <div className="cd-stats">
+        <StatCard icon={<MapIcon size={20} />} value={coletas.length} label="Disponíveis" tone="purple" />
+        <StatCard icon={<Clock size={20} />} value={paraHoje} label="Para hoje" tone="yellow" />
+        <StatCard
+          icon={<Weight size={20} />}
+          value={formatarPeso(pesoTotal)}
+          label="Peso estimado"
+          tone="green"
+        />
+      </div>
+
+      <div className="cd-filtros">
+        <Input
+          icon={<Search size={16} />}
+          placeholder="Buscar por bairro ou endereço"
+          value={filtros.busca}
+          onChange={alterarFiltro("busca")}
+          aria-label="Buscar por bairro ou endereço"
+        />
+        <Select value={filtros.material} onChange={alterarFiltro("material")} aria-label="Material">
+          <option value="TODOS">Todos os materiais</option>
+          {materiais.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </Select>
+        <Select value={filtros.data} onChange={alterarFiltro("data")} aria-label="Data">
+          {FILTROS_DATA.map((d) => (
+            <option key={d.valor} value={d.valor}>
+              {d.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      {conteudo}
+
+      <Modal
+        open={!!detalhe}
+        onClose={() => setDetalhe(null)}
+        title={detalhe?.doacao.nome}
+        subtitle={detalhe && rotuloData(detalhe.dataColeta).texto}
+        footer={
+          detalhe && (
+            <>
+              <Button variant="ghost" className="cd-recusar" icon={<X size={14} />} onClick={() => setParaRecusar(detalhe)}>
+                Recusar
+              </Button>
+              <Button
+                icon={<Check size={14} />}
+                loading={acaoEmAndamentoId === detalhe.id}
+                onClick={() => aceitarColeta(detalhe)}
+              >
+                Aceitar coleta
+              </Button>
+            </>
+          )
+        }
+      >
+        {detalhe && (
+          <dl className="cd-detalhe">
+            <div>
+              <dt>Endereço</dt>
+              <dd>{detalhe.endereco.completo}</dd>
+            </div>
+            <div>
+              <dt>Peso estimado</dt>
+              <dd>{formatarPeso(detalhe.doacao.peso)}</dd>
+            </div>
+            <div>
+              <dt>Doador</dt>
+              <dd>
+                {detalhe.doador?.nome || "Não informado"}
+                {detalhe.doador?.telefone && (
+                  <span className="cd-detalhe__telefone">
+                    <Phone size={14} aria-hidden="true" /> {detalhe.doador.telefone}
+                  </span>
+                )}
+              </dd>
+            </div>
+            {detalhe.observacoes && (
+              <div>
+                <dt>Observações</dt>
+                <dd>{detalhe.observacoes}</dd>
+              </div>
+            )}
+            {detalhe.doacao.imagem && (
+              <img src={detalhe.doacao.imagem} alt={`Foto de ${detalhe.doacao.nome}`} className="cd-detalhe__foto" />
+            )}
+          </dl>
+        )}
+      </Modal>
+
+      <ConfirmDialog
+        open={!!paraRecusar}
+        title="Recusar coleta"
+        message={
+          <>
+            Tem certeza que deseja recusar a coleta de <strong>{paraRecusar?.doacao.nome}</strong>? Ela não aparecerá
+            mais para você.
+          </>
+        }
+        confirmLabel="Sim, recusar"
+        onConfirm={confirmarRecusa}
+        onCancel={() => setParaRecusar(null)}
+      />
+    </AppLayout>
   );
 }
