@@ -1,367 +1,263 @@
-/* ========================
-   LAYOUT GERAL
-======================== */
-.rota-page {
-  display: flex;
-  min-height: 100vh;
-  background-color: #f4f6f8;
+.vr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+  align-items: start;
 }
 
-/* ========================
-   SIDEBAR DESKTOP
-======================== */
-.rota-page__lateral {
-  width: 280px;
-  min-width: 280px;
-  background: linear-gradient(160deg, #166534 0%, #15803d 60%, #16a34a 100%);
-  color: white;
+.vr-principal {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 32px 28px;
-  gap: 32px;
+  gap: var(--space-4);
 }
 
-.rota-page__lateral-logo {
+.vr-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.vr-card {
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.vr-card h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.vr-card__titulo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--color-primary-strong);
 }
 
-.rota-page__lateral-logo-icone {
-  width: 34px;
-  height: 34px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rota-page__lateral-tag {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0.7;
-  margin: 0 0 8px;
-}
-
-.rota-page__lateral-titulo {
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.25;
-  margin: 0 0 12px;
-}
-
-.rota-page__lateral-titulo span {
-  opacity: 0.85;
-}
-
-.rota-page__lateral-desc {
-  font-size: 0.85rem;
-  opacity: 0.75;
-  line-height: 1.55;
+.vr-card__titulo h2 {
   margin: 0;
 }
 
-.rota-page__lateral-stats {
+/* ========================
+   MAPA DE NAVEGAÇÃO
+======================== */
+.vr-mapa-card {
   display: flex;
-  gap: 24px;
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.rota-page__lateral-stat-valor {
-  font-size: 1.2rem;
+.vr-mapa-card__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vr-mapa-card__titulo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--color-primary-strong);
+}
+
+.vr-mapa-card__titulo h2 {
+  margin: 0;
+  font-size: var(--text-md);
   font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  color: var(--color-text);
 }
 
-.rota-page__lateral-stat-label {
-  font-size: 0.72rem;
-  opacity: 0.65;
-  margin-top: 2px;
+.vr-mapa-card__titulo p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
-/* ========================
-   CONTEÚDO PRINCIPAL
-======================== */
-.rota-page__content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.rota-page__content--mobile {
-  background: #f4f6f8;
-}
-
-.rota-page__content--desktop {
-  background: #f4f6f8;
-  padding: 32px;
-  align-items: center;
-  justify-content: flex-start;
-}
-
-/* ========================
-   PAINEL INTERNO
-======================== */
-.rota-painel {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  background: #ffffff;
-  overflow: hidden;
-}
-
-.rota-page__content--desktop .rota-painel {
-  max-width: 480px;
-  width: 100%;
-  border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-  flex: unset;
-}
-
-/* ========================
-   HEADER
-======================== */
-.rota-painel__header {
-  padding: 16px 20px 12px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.rota-painel__btn-voltar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #111;
-  font-size: 1rem;
-  font-weight: 600;
-  padding: 0;
-}
-
-.rota-painel__btn-voltar:hover {
-  color: #16a34a;
-}
-
-/* ========================
-   MAPA SIMULADO
-======================== */
-.rota-mapa {
+.vr-mapa {
   position: relative;
-  height: 220px;
-  background: #eef0f3;
+  height: 260px;
+  background: var(--color-neutral-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
-.rota-mapa__fundo {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding-bottom: 14px;
-}
-
-.rota-mapa__grade {
+.vr-mapa__grade {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-/* Ponto azul (usuário) */
-.rota-mapa__origem {
-  position: absolute;
-  top: 28%;
-  left: 16%;
+.vr-mapa__linha-secundaria {
+  stroke: var(--color-border);
+  stroke-width: 1;
 }
 
-.rota-mapa__origem-dot {
+.vr-mapa__via-principal {
+  stroke: var(--color-neutral);
+  stroke-width: 3;
+  opacity: 0.35;
+}
+
+.vr-mapa__trajeto {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 8 4;
+}
+
+.vr-mapa__origem {
+  position: absolute;
+  top: 26%;
+  left: 16%;
   width: 16px;
   height: 16px;
-  background: #3b82f6;
-  border-radius: 50%;
-  border: 3px solid white;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+  transform: translate(-50%, -50%);
+  border-radius: var(--radius-full);
+  background: var(--color-info);
+  border: 3px solid var(--color-surface);
+  box-shadow: 0 0 0 6px var(--color-info-soft);
 }
 
-/* Pin destino */
-.rota-mapa__pin {
+.vr-mapa__pin {
   position: absolute;
-  bottom: 26%;
+  bottom: 18%;
   left: 50%;
   transform: translateX(-50%);
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
-.rota-mapa__label {
-  font-size: 0.82rem;
-  color: #6b7280;
-  font-weight: 500;
-  margin: 0;
-  position: relative;
-  z-index: 1;
+.vr-mapa__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
-.rota-mapa__sublabel {
-  font-size: 0.72rem;
-  color: #9ca3af;
-  margin: 2px 0 0;
-  position: relative;
-  z-index: 1;
+.vr-mapa__legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vr-mapa__legenda-ponto {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  display: inline-block;
+}
+
+.vr-mapa__legenda-ponto--origem {
+  background: var(--color-info);
+}
+
+.vr-mapa__legenda-ponto--destino {
+  background: var(--color-primary);
 }
 
 /* ========================
-   INFOS DA ROTA
+   MÉTRICAS
 ======================== */
-.rota-info {
-  padding: 20px 20px 0;
-  flex: 1;
+.vr-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-.rota-info__secao {
-  padding-bottom: 16px;
+/* ========================
+   CARDS LATERAIS
+======================== */
+.vr-destino {
+  margin-bottom: var(--space-4);
 }
 
-.rota-info__linha {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-}
-
-.rota-info__label {
-  font-size: 0.75rem;
-  color: #9ca3af;
-  font-weight: 500;
+.vr-destino__rua {
   margin: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.rota-info__valor {
-  font-size: 0.97rem;
+  font-size: var(--text-md);
   font-weight: 600;
-  color: #111827;
-  margin: 2px 0 0;
+  color: var(--color-text);
 }
 
-.rota-info__sub {
-  font-size: 0.82rem;
-  color: #6b7280;
-  margin: 2px 0 0;
+.vr-destino__bairro {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
-.rota-info__divider {
-  height: 1px;
-  background: #f0f0f0;
-  margin: 0 0 16px;
-}
-
-.rota-info__metricas {
-  display: flex;
-  gap: 20px;
-  padding-bottom: 16px;
-}
-
-.rota-info__metrica {
+.vr-contato {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.88rem;
-  color: #374151;
-  font-weight: 500;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
 }
 
-.rota-info__contato {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 20px;
-}
-
-.rota-info__btn-ligar {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: #16a34a;
-  border: none;
-  cursor: pointer;
-  display: flex;
+.vr-contato__icone {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
-  transition: background 0.2s, transform 0.15s;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
 
-.rota-info__btn-ligar:hover {
-  background: #15803d;
-  transform: scale(1.05);
+.vr-contato__dados {
+  min-width: 0;
 }
 
-/* ========================
-   FOOTER / BOTÃO INICIAR
-======================== */
-.rota-footer {
-  padding: 16px 20px 28px;
-  background: #fff;
+.vr-contato__dados strong {
+  display: block;
+  color: var(--color-text);
 }
 
-.rota-footer__btn {
+.vr-contato__dados span {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.vr-btn-full {
   width: 100%;
-  background: #16a34a;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  padding: 15px 24px;
-  font-size: 0.97rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 10px;
-  transition: background 0.2s, transform 0.15s;
-  box-shadow: 0 2px 12px rgba(22, 163, 74, 0.3);
-}
-
-.rota-footer__btn:hover {
-  background: #15803d;
-  transform: translateY(-1px);
-}
-
-.rota-footer__btn:active {
-  transform: translateY(0);
 }
 
 /* ========================
-   RESPONSIVO MOBILE
+   RESPONSIVIDADE
 ======================== */
-@media (max-width: 767px) {
-  .rota-page {
-    flex-direction: column;
+@media (max-width: 900px) {
+  .vr-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .vr-stats {
+    grid-template-columns: 1fr;
   }
 
-  .rota-painel {
-    min-height: 100vh;
-  }
-
-  .rota-mapa {
+  .vr-mapa {
     height: 200px;
   }
 }
