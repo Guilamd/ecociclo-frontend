@@ -1,13 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
-import { api } from "../../../shared/services/api";
 import { listarResgates } from "../services/recompensaService";
 
-function formatarData(valor) {
-  if (!valor) return "Data nao informada";
+export const STATUS_RESGATE_LABELS = {
+  PENDENTE: "Aguardando retirada",
+  CONCLUIDO: "Retirada",
+  CANCELADO: "Cancelada",
+};
+
+export function obterRotuloStatusResgate(status) {
+  const normalizado = String(status || "PENDENTE").toUpperCase();
+  return STATUS_RESGATE_LABELS[normalizado] ?? STATUS_RESGATE_LABELS.PENDENTE;
+}
+
+export function formatarDataResgate(valor) {
+  if (!valor) return "Data não informada";
 
   const data = new Date(valor);
-  if (Number.isNaN(data.getTime())) return "Data nao informada";
+  if (Number.isNaN(data.getTime())) return "Data não informada";
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(data);
+}
+
+export function formatarDataHoraResgate(valor) {
+  if (!valor) return "Data não informada";
+
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return "Data não informada";
 
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -18,61 +41,56 @@ function formatarData(valor) {
   }).format(data);
 }
 
-function extrairPontos(usuario) {
-  const valores = [
-    usuario?.pontos,
-    usuario?.pontuacao,
-    usuario?.saldoPontos,
-    usuario?.pontosAcumulados,
-    usuario?.totalPontos,
-    usuario?.coletasPontos,
-  ];
-
-  const encontrado = valores.find((valor) => valor !== undefined && valor !== null && valor !== "");
-  const numero = Number(encontrado);
-  return Number.isFinite(numero) ? numero : 0;
+export function formatarPontos(valor) {
+  const numero = Number(valor);
+  const seguro = Number.isFinite(numero) ? numero : 0;
+  return new Intl.NumberFormat("pt-BR", {
+    maximumFractionDigits: 2,
+  }).format(seguro);
 }
 
-function rotuloStatus(status) {
-  if (status === "CONCLUIDO") return "Retirada confirmada";
-  if (status === "CANCELADO") return "Cancelado";
-  return "Esperando retirada";
+export function removerAcentos(valor) {
+  return String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
-function classeStatus(status) {
-  if (status === "CONCLUIDO") return "mr-badge--concluido";
-  if (status === "CANCELADO") return "mr-badge--cancelado";
-  return "mr-badge--pendente";
+function converterTimestamp(valor) {
+  if (!valor) return 0;
+  const ts = Date.parse(valor);
+  return Number.isNaN(ts) ? 0 : ts;
 }
 
-function abaDeStatus(status) {
-  if (status === "CONCLUIDO") return "concluidas";
-  if (status === "CANCELADO") return "canceladas";
-  return "pendentes";
-}
+export function normalizarResgate(resgate) {
+  const statusBruto = String(resgate?.status || "PENDENTE").toUpperCase();
+  const status = STATUS_RESGATE_LABELS[statusBruto] ? statusBruto : "PENDENTE";
+  const dataRaw = resgate?.data || resgate?.dataResgate || "";
 
-function normalizarResgate(resgate) {
   return {
-    id: resgate?.id,
-    dataRaw: resgate?.data || "",
-    data: formatarData(resgate?.data),
-    pontosGastos: Number(resgate?.pontosGastos ?? 0),
-    status: resgate?.status || "PENDENTE",
-    statusLabel: rotuloStatus(resgate?.status),
-    statusClass: classeStatus(resgate?.status),
-    aba: abaDeStatus(resgate?.status),
-    doadorId: resgate?.doadorId || "",
-    doadorNome: resgate?.doadorNome || "Doador nao informado",
-    recompensaId: resgate?.recompensaId || "",
+    id: resgate?.id ?? "",
+    dataRaw,
+    timestamp: converterTimestamp(dataRaw),
+    data: formatarDataResgate(dataRaw),
+    dataHora: formatarDataHoraResgate(dataRaw),
+    pontosGastos: Number.isFinite(Number(resgate?.pontosGastos))
+      ? Number(resgate.pontosGastos)
+      : 0,
+    status,
+    statusLabel: obterRotuloStatusResgate(status),
+    doadorId: resgate?.doadorId ?? "",
+    doadorNome: resgate?.doadorNome || "Doador não informado",
+    recompensaId: resgate?.recompensaId ?? "",
     recompensaNome: resgate?.recompensaNome || "Recompensa",
   };
 }
 
-export default function useMinhasRecompensas() {
-  const { user, refreshUser } = useAuth();
+export function useMinhasRecompensas() {
+  const { user } = useAuth();
   const [resgates, setResgates] = useState([]);
-  const [pontosAtuais, setPontosAtuais] = useState(0);
-  const [abaAtiva, setAbaAtiva] = useState("pendentes");
+  const [abaAtiva, setAbaAtiva] = useState("todas");
+  const [busca, setBusca] = useState("");
+  const [ordenacao, setOrdenacao] = useState("recentes");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -83,7 +101,7 @@ export default function useMinhasRecompensas() {
     async function carregar() {
       if (!user?.id) {
         setResgates([]);
-        setPontosAtuais(0);
+        setError("");
         setLoading(false);
         return;
       }
@@ -92,33 +110,21 @@ export default function useMinhasRecompensas() {
       setError("");
 
       try {
-        const [usuarioResponse, resgatesResponse] = await Promise.all([
-          api.get("/api/usuarios/me").catch(() => null),
-          listarResgates({ doadorId: user.id }).catch(() => []),
-        ]);
-
-        const usuarioAtual = usuarioResponse?.data || user || {};
-        const pontos = extrairPontos(usuarioAtual);
-        const lista = Array.isArray(resgatesResponse)
-          ? resgatesResponse
-              .map(normalizarResgate)
-              .sort((a, b) => String(b.dataRaw || "").localeCompare(String(a.dataRaw || "")))
-          : [];
-
+        const resposta = await listarResgates({ doadorId: user.id });
         if (!ativo) return;
 
-        setPontosAtuais(pontos);
+        const lista = Array.isArray(resposta) ? resposta.map(normalizarResgate) : [];
         setResgates(lista);
       } catch (err) {
         if (!ativo) return;
 
         const mensagem =
-          err.response?.data?.message ||
-          err.response?.data?.error ||
-          "Nao foi possivel carregar seus resgates.";
+          err?.response?.data?.message ||
+          err?.response?.data?.mensagem ||
+          err?.response?.data?.error ||
+          "Não foi possível carregar seus resgates.";
         setError(mensagem);
         setResgates([]);
-        setPontosAtuais(extrairPontos(user));
       } finally {
         if (ativo) {
           setLoading(false);
@@ -131,40 +137,59 @@ export default function useMinhasRecompensas() {
     return () => {
       ativo = false;
     };
-  }, [reloadKey, user]);
+  }, [reloadKey, user?.id]);
 
-  const contagens = useMemo(() => {
-    return {
-      pendentes: resgates.filter((item) => item.aba === "pendentes").length,
-      concluidas: resgates.filter((item) => item.aba === "concluidas").length,
-      canceladas: resgates.filter((item) => item.aba === "canceladas").length,
-      total: resgates.length,
-    };
-  }, [resgates]);
-
-  const totalPontosGastos = useMemo(
-    () => resgates.reduce((soma, item) => soma + Number(item.pontosGastos || 0), 0),
+  const contagens = useMemo(
+    () => ({
+      todas: resgates.length,
+      PENDENTE: resgates.filter((item) => item.status === "PENDENTE").length,
+      CONCLUIDO: resgates.filter((item) => item.status === "CONCLUIDO").length,
+      CANCELADO: resgates.filter((item) => item.status === "CANCELADO").length,
+    }),
     [resgates]
   );
 
-  const resgatesFiltrados = useMemo(
-    () => resgates.filter((item) => item.aba === abaAtiva),
-    [abaAtiva, resgates]
-  );
+  const resgatesFiltrados = useMemo(() => {
+    const termo = removerAcentos(busca.trim());
+
+    const filtrados = resgates.filter((item) => {
+      if (abaAtiva !== "todas" && item.status !== abaAtiva) return false;
+      if (termo && !removerAcentos(item.recompensaNome).includes(termo)) return false;
+      return true;
+    });
+
+    return [...filtrados].sort((a, b) => {
+      if (ordenacao === "antigas") {
+        return a.timestamp - b.timestamp || String(a.id).localeCompare(String(b.id));
+      }
+      return b.timestamp - a.timestamp || String(b.id).localeCompare(String(a.id));
+    });
+  }, [resgates, abaAtiva, busca, ordenacao]);
+
+  const recarregar = () => setReloadKey((valor) => valor + 1);
+
+  const limparFiltros = () => {
+    setAbaAtiva("todas");
+    setBusca("");
+    setOrdenacao("recentes");
+  };
 
   return {
     resgates,
     resgatesFiltrados,
     contagens,
-    totalPontosGastos,
-    pontosAtuais,
     abaAtiva,
     setAbaAtiva,
+    busca,
+    setBusca,
+    ordenacao,
+    setOrdenacao,
     loading,
     error,
-    recarregar: () => {
-      refreshUser?.();
-      setReloadKey((valor) => valor + 1);
-    },
+    recarregar,
+    limparFiltros,
+    formatarPontos,
   };
 }
+
+export default useMinhasRecompensas;
