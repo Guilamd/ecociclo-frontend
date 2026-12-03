@@ -1,113 +1,254 @@
-import { useNavigate } from "react-router-dom";
-import { Home, ChevronRight, Gift, Clock, CheckCircle, Star } from "lucide-react";
-import { Navigation } from "../../../shared/components/Navigation/Navigation.jsx";
-import "../styles/AdminDashboard.css";
+import { Link } from 'react-router-dom';
+import {
+  AlertCircle,
+  ChevronRight,
+  Gift,
+  Package,
+  Truck,
+  Users,
+} from 'lucide-react';
+import {
+  AppLayout,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Loading,
+  PageHeader,
+  StatCard,
+} from '../../../shared/components';
+import { useAdminDashboard } from '../hooks/useAdminDashboard';
+import '../styles/AdminDashboard.css';
 
 export default function AdminDashboard() {
-  const navigate = useNavigate();
+  const {
+    primeiroNome,
+    totalAssociacoes,
+    totalColetores,
+    totalRecompensas,
+    totalRetiradasPendentes,
+    retiradasVisiveis,
+    loading,
+    error,
+    paraConfirmar,
+    confirmandoId,
+    solicitarConfirmacao,
+    cancelarConfirmacao,
+    confirmarRetirada,
+    recarregar,
+  } = useAdminDashboard();
 
-  const cards = [
+  const atalhos = [
     {
-      id: "associacoes",
-      kicker: "Estrutura",
-      title: "Gerenciar associações",
-      description: "Cadastrar, editar, excluir e vincular coletores às associações do sistema.",
-      icon: <Home size={20} />,
-      action: () => navigate("/gerenciar-associacao"),
-      actionLabel: "Abrir associações",
-      accent: "blue",
-      tags: ["coletores", "membros", "vínculos"],
+      id: 'associacoes',
+      to: '/gerenciar-associacao',
+      icon: <Users size={18} />,
+      tone: 'blue',
+      title: 'Associações',
+      description: 'Cadastrar associações',
     },
     {
-      id: "recompensas",
-      kicker: "Incentivos",
-      title: "Gerenciar recompensas",
-      description: "Criar e manter os brindes disponíveis para resgate pelos doadores.",
-      icon: <Gift size={20} />,
-      action: () => navigate("/gerenciar-recompensa"),
-      actionLabel: "Abrir recompensas",
-      accent: "green",
-      tags: ["estoque", "cadastro", "resgate"],
+      id: 'recompensas',
+      to: '/gerenciar-recompensa',
+      icon: <Gift size={18} />,
+      tone: 'green',
+      title: 'Recompensas',
+      description: 'Criar e manter os brindes',
     },
     {
-      id: "retiradas",
-      kicker: "Fluxo",
-      title: "Recompensas para retirada",
-      description: "Confirmar a retirada física dos resgates já solicitados pelos doadores.",
-      icon: <Clock size={20} />,
-      action: () => navigate("/recompensas-retirada"),
-      actionLabel: "Ver retiradas",
-      accent: "purple",
-      tags: ["pendentes", "histórico", "confirmação"],
+      id: 'retiradas',
+      to: '/gerenciar-recompensa?aba=retirada',
+      icon: <Package size={18} />,
+      tone: 'purple',
+      title: 'Retiradas',
+      description: 'Confirmar resgates',
+      badge: totalRetiradasPendentes,
     },
   ];
 
   return (
-    <div className="ad-page">
-      <Navigation />
+    <AppLayout>
+      <div className="admin-dashboard">
+        <PageHeader
+          eyebrow="Administrador"
+          title={`Olá, ${primeiroNome}!`}
+          subtitle="Acompanhe a plataforma e acesse os módulos de gestão."
+        />
 
-      <main className="ad-main">
-        <div className="ad-container">
-          <header className="ad-top-header">
-            <div className="ad-hero">
-              <span className="ad-kicker">Administração</span>
-              <h1 className="ad-titulo">Painel administrativo</h1>
-              <p className="ad-subtitulo">
-                Acesse os módulos administrativos disponíveis na plataforma.
-              </p>
-            </div>
+        {error && (
+          <div className="ad-error-banner" role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <span>{error}</span>
+            <Button variant="secondary" onClick={recarregar}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
 
-            <div className="ad-status-card">
-              <div className="ad-status-icon">
-                <CheckCircle size={18} />
-              </div>
-              <div>
-                <strong>Módulos disponíveis</strong>
-                <span>Associações, recompensas e retirada de resgates</span>
-              </div>
-            </div>
-          </header>
+        {loading ? (
+          <Loading what="painel" />
+        ) : (
+          <>
+            <section
+              className="ad-stats-grid"
+              aria-label="Resumo da plataforma"
+            >
+              <StatCard
+                icon={<Users size={20} />}
+                value={totalAssociacoes}
+                label="Associações"
+                tone="blue"
+              />
+              <StatCard
+                icon={<Truck size={20} />}
+                value={totalColetores}
+                label="Coletores"
+                tone="blue"
+              />
+              <StatCard
+                icon={<Gift size={20} />}
+                value={totalRecompensas}
+                label="Recompensas"
+                tone="green"
+              />
+              <StatCard
+                icon={<Package size={20} />}
+                value={totalRetiradasPendentes}
+                label="Retiradas pendentes"
+                tone="yellow"
+                highlight
+              />
+            </section>
 
-          <section className="ad-actions-section">
-            <div className="ad-section-header">
-              <div>
-                <span className="ad-section-kicker">
-                  <Star size={13} /> Acessos rápidos
-                </span>
-                <h2>Atalhos administrativos</h2>
-              </div>
-            </div>
+            <div className="ad-content-grid">
+              <section
+                className="ad-card ad-retiradas-card"
+                aria-labelledby="ad-retiradas-title"
+              >
+                <header className="ad-card__header">
+                  <h2 id="ad-retiradas-title" className="ad-card__title">
+                    Retiradas aguardando confirmação
+                  </h2>
+                  <Link
+                    to="/gerenciar-recompensa?aba=retirada"
+                    className="ad-ver-todas"
+                  >
+                    Ver todas
+                  </Link>
+                </header>
 
-            <div className="ad-actions-grid">
-              {cards.map((card) => (
-                <article key={card.id} className={`ad-action-card ad-action-card--${card.accent}`}>
-                  <div className="ad-action-card__head">
-                    <div className="ad-action-card__icon">{card.icon}</div>
-                    <span className="ad-action-card__kicker">{card.kicker}</span>
+                {retiradasVisiveis.length === 0 ? (
+                  <div className="ad-retiradas-empty">
+                    <EmptyState
+                      icon={<Package size={24} />}
+                      title="Nenhuma retirada aguardando confirmação"
+                      description="Quando um doador resgatar uma recompensa, ela aparecerá aqui para confirmação."
+                    />
                   </div>
+                ) : (
+                  <ul className="ad-retiradas-list">
+                    {retiradasVisiveis.map((resgate) => (
+                      <li key={resgate.id} className="ad-retirada-item">
+                        <div className="ad-retirada-item__info">
+                          <strong className="ad-retirada-item__recompensa">
+                            {resgate.recompensaNome}
+                          </strong>
+                          <span className="ad-retirada-item__doador">
+                            {resgate.doadorNome}
+                          </span>
+                        </div>
 
-                  <div className="ad-action-card__body">
-                    <h3>{card.title}</h3>
-                    <p>{card.description}</p>
-                  </div>
+                        <span className="ad-retirada-item__data">
+                          {resgate.dataFormatada}
+                        </span>
 
-                  <div className="ad-action-card__tags">
-                    {card.tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
+                        <Button
+                          variant="secondary"
+                          className="ad-retirada-item__btn"
+                          onClick={() => solicitarConfirmacao(resgate)}
+                          disabled={confirmandoId === resgate.id}
+                        >
+                          Confirmar
+                        </Button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
+                )}
+              </section>
 
-                  <button type="button" className="ad-action-card__button" onClick={card.action}>
-                    {card.actionLabel}
-                    <ChevronRight size={16} />
-                  </button>
-                </article>
-              ))}
+              <aside
+                className="ad-card ad-atalhos-card"
+                aria-labelledby="ad-atalhos-title"
+              >
+                <header className="ad-card__header">
+                  <h2 id="ad-atalhos-title" className="ad-card__title">
+                    Atalhos
+                  </h2>
+                </header>
+
+                <nav
+                  className="ad-atalhos-list"
+                  aria-label="Atalhos administrativos"
+                >
+                  {atalhos.map((atalho) => (
+                    <Link
+                      key={atalho.id}
+                      to={atalho.to}
+                      className="ad-atalho-item"
+                    >
+                      <span
+                        className={`ad-atalho__icon ad-atalho__icon--${atalho.tone}`}
+                        aria-hidden="true"
+                      >
+                        {atalho.icon}
+                      </span>
+
+                      <span className="ad-atalho__text">
+                        <strong className="ad-atalho__title">
+                          {atalho.title}
+                        </strong>
+                        <span className="ad-atalho__desc">
+                          {atalho.description}
+                        </span>
+                      </span>
+
+                      {atalho.badge !== undefined && (
+                        <span
+                          className="ad-atalho__badge"
+                          aria-label={`${atalho.badge} retiradas pendentes`}
+                        >
+                          {atalho.badge}
+                        </span>
+                      )}
+
+                      <ChevronRight
+                        size={16}
+                        className="ad-atalho__chevron"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ))}
+                </nav>
+              </aside>
             </div>
-          </section>
+          </>
+        )}
 
-        </div>
-      </main>
-    </div>
+        <ConfirmDialog
+          open={!!paraConfirmar}
+          title="Confirmar retirada"
+          message={
+            <>
+              Confirmar que <strong>{paraConfirmar?.doadorNome}</strong> retirou{' '}
+              <strong>{paraConfirmar?.recompensaNome}</strong>?
+            </>
+          }
+          confirmLabel="Sim, confirmar"
+          cancelLabel="Voltar"
+          loading={confirmandoId === paraConfirmar?.id}
+          onConfirm={confirmarRetirada}
+          onCancel={cancelarConfirmacao}
+        />
+      </div>
+    </AppLayout>
   );
 }
