@@ -365,7 +365,7 @@ describe('AdminDashboard (ref/tela-inicio-adm)', () => {
     ).toHaveTextContent('1');
   });
 
-  it('exibe EmptyState quando não há retiradas pendentes e renderiza os 3 Atalhos com rotas corretas', async () => {
+  it('exibe EmptyState quando não há retiradas pendentes e renderiza os 4 Atalhos com rotas corretas', async () => {
     mockEndpoints({
       associacoes: [{ id: 'a-1' }],
       coletores: [{ id: 'c-1' }, { id: 'c-2' }],
@@ -406,6 +406,14 @@ describe('AdminDashboard (ref/tela-inicio-adm)', () => {
     expect(
       within(linkRetiradas).getByLabelText('0 retiradas pendentes')
     ).toHaveTextContent('0');
+
+    const linkValidarColetores = within(atalhosNav).getByRole('link', {
+      name: /Validar coletores/i,
+    });
+    expect(linkValidarColetores).toHaveAttribute('href', '/validar-coletores');
+    expect(linkValidarColetores).toHaveTextContent(
+      'Aprovar ou recusar cadastros'
+    );
   });
 
   it('exibe banner de erro quando a carga falha e recarrega ao clicar em "Tentar novamente"', async () => {
