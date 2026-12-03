@@ -1,4 +1,4 @@
-import { Home, Truck, BookOpen, Gift, Clock, User, Users } from 'lucide-react';
+import { Home, Truck, BookOpen, Gift, Clock, User, UserCheck, Users } from 'lucide-react';
 
 export const MENU_POR_PERFIL = {
   DOADOR: [
@@ -26,7 +26,8 @@ export const MENU_POR_PERFIL = {
   ADMINISTRADOR: [
     { label: 'Início', to: '/admin-dashboard', icon: Home },
     { label: 'Recompensas', to: '/gerenciar-recompensa', match: ['/recompensas-retirada'], icon: Gift },
-    { label: 'Associações', to: '/gerenciar-associacao', match: ['/validar-coletores'], icon: Users },
+    { label: 'Associações', to: '/gerenciar-associacao', icon: Users },
+    { label: 'Validar coletores', to: '/validar-coletores', icon: UserCheck },
     { label: 'Perfil', to: '/perfil', match: ['/editar-perfil', '/meus-enderecos', '/novo-endereco'], icon: User },
   ],
 };

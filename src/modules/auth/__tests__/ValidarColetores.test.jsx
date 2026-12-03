@@ -38,10 +38,9 @@ describe('ValidarColetores', () => {
     renderPagina();
 
     const nav = screen.getByRole('navigation', { name: 'Menu principal' });
-    expect(within(nav).getByRole('link', { name: 'Associações' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
+    expect(
+      within(nav).getByRole('link', { name: 'Validar coletores' })
+    ).toHaveAttribute('aria-current', 'page');
 
     expect(screen.getByText('Administração')).toBeInTheDocument();
     expect(
