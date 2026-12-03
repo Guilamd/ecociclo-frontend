@@ -1,272 +1,115 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "../../../context/AuthContext";
 import { api } from "../../../shared/services/api";
+import { buscarPorIds, mensagemDeErro, montarEndereco } from "../utils/agendamentos";
+import { filtrarDisponiveis, listarMateriais } from "../utils/coletasDisponiveis";
 
-function formatarData(valor) {
-  if (!valor) return "Data nao informada";
+const chaveRecusadas = (userId) => `ecoCicloRecusadas:${userId}`;
 
-  const data = new Date(valor);
-  if (Number.isNaN(data.getTime())) return "Data nao informada";
-
-  return new Intl.DateTimeFormat("pt-BR", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(data);
-}
-
-function formatarEndereco(endereco) {
-  if (!endereco) return "Endereco nao informado";
-
-  const partes = [
-    endereco.rua,
-    endereco.logradouro,
-    endereco.numero,
-    endereco.logradouro,
-    endereco.bairro,
-    endereco.cidade,
-    endereco.estado,
-    endereco.cep,
-    endereco.complemento,
-  ].filter(Boolean);
-
-  return partes.length > 0 ? partes.join(" - ") : "Endereco nao informado";
-}
-
-function mapearAgendamento(agendamento) {
-  const doacao = agendamento.doacao || {};
-
-  return {
-    id: agendamento.id,
-    status: agendamento.status || "PENDENTE",
-    statusLabel: rotuloStatus(agendamento.status),
-    statusClass: agendamento.status === "CONFIRMADO" ? "cd-status--aceita" : "cd-status--pendente",
-    dataColeta: agendamento.dataColeta || null,
-    dataColetaFormatada: formatarData(agendamento.dataColeta),
-    observacoes: agendamento.observacoes || "",
-    doadorId: agendamento.doadorId || "",
-    coletorId: agendamento.coletorId || null,
-    doador: {
-      id: "",
-      nome: "Doador nao informado",
-      telefone: "Nao informado",
-    },
-    enderecoId: agendamento.enderecoId || "",
-    endereco: {
-      id: "",
-      rua: "",
-      logradouro: "",
-      numero: "",
-      complemento: "",
-      bairro: "",
-      cidade: "",
-      estado: "",
-      cep: "",
-      completo: "Endereco nao informado",
-    },
-    doacao: {
-      id: doacao.id || "",
-      nome: doacao.nome || "Doacao",
-      quantidade: doacao.quantidade ?? null,
-      peso: doacao.peso ?? null,
-      imagem: doacao.imagem || "",
-    },
-  };
-}
-
-function rotuloStatus(status) {
-  if (status === "CONFIRMADO") return "Aceita";
-  if (status === "AGUARDANDO_CONFIRMACAO_DO_DOADOR") return "Aguardando confirmacao";
-  if (status === "CONCLUIDO") return "Concluida";
-  if (status === "CANCELADO") return "Cancelada";
-  return "Pendente";
-}
-
-function mapearUsuario(usuario, fallbackId) {
-  if (!usuario) {
-    return {
-      id: fallbackId || "",
-      nome: "Doador nao informado",
-      telefone: "Nao informado",
-      endereco: {
-        id: "",
-        rua: "",
-        logradouro: "",
-        numero: "",
-        complemento: "",
-        bairro: "",
-        cidade: "",
-        estado: "",
-        cep: "",
-        completo: "Endereco nao informado",
-      },
-    };
+function lerRecusadas(userId) {
+  try {
+    return JSON.parse(localStorage.getItem(chaveRecusadas(userId))) || [];
+  } catch {
+    return [];
   }
-
-  const endereco = usuario.endereco || {};
-
-  return {
-    id: usuario.id || fallbackId || "",
-    nome:
-      usuario.nome ||
-      usuario.nomeCompleto ||
-      usuario.nomeSocial ||
-      usuario.razaoSocial ||
-      "Doador nao informado",
-    telefone:
-      usuario.telefone ||
-      usuario.celular ||
-      usuario.whatsapp ||
-      usuario.phone ||
-      "Nao informado",
-    endereco: {
-      id: endereco.id || "",
-      rua: endereco.rua || "",
-      logradouro: endereco.logradouro || "",
-      numero: endereco.numero || "",
-      complemento: endereco.complemento || "",
-      bairro: endereco.bairro || "",
-      cidade: endereco.cidade || "",
-      estado: endereco.estado || "",
-      cep: endereco.cep || "",
-      completo: formatarEndereco(endereco),
-    },
-  };
 }
 
-export default function useColetasDisponiveis() {
+export function useColetasDisponiveis() {
   const { user } = useAuth();
-  const [busca, setBusca] = useState("");
-  const [agendamentos, setAgendamentos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
-  const [acaoEmAndamentoId, setAcaoEmAndamentoId] = useState("");
-  const [acaoMensagem, setAcaoMensagem] = useState("");
-  const recarregar = () => setReloadKey((valor) => valor + 1);
+  const [coletas, setColetas] = useState([]);
+  const [recusadas, setRecusadas] = useState(() => lerRecusadas(user?.id));
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [acaoEmAndamentoId, setAcaoEmAndamentoId] = useState(null);
+  const [filtros, setFiltros] = useState({ busca: "", material: "TODOS", data: "TODAS" });
 
-  useEffect(() => {
-    let ativo = true;
-
-    async function carregarAgendamentos() {
-      setLoading(true);
-      setError("");
-
-      try {
-        const response = await api.get("/api/agendamentos/pendentes");
-        const listaBase = Array.isArray(response.data)
-          ? response.data.map(mapearAgendamento)
-          : [];
-
-        const idsUnicos = [...new Set(listaBase.map((item) => item.doadorId).filter(Boolean))];
-        const doadores = new Map();
-
-        await Promise.all(
-          idsUnicos.map(async (doadorId) => {
-            try {
-              const respostaUsuario = await api.get(`/api/usuarios/${doadorId}`);
-              doadores.set(doadorId, mapearUsuario(respostaUsuario.data, doadorId));
-            } catch {
-              doadores.set(doadorId, mapearUsuario(null, doadorId));
-            }
-          })
-        );
-
-        const lista = listaBase.map((agendamento) => ({
-          ...agendamento,
-          doador: doadores.get(agendamento.doadorId) || mapearUsuario(null, agendamento.doadorId),
-          endereco:
-            (doadores.get(agendamento.doadorId) || mapearUsuario(null, agendamento.doadorId))
-              .endereco,
-        }));
-
-        if (ativo) {
-          setAgendamentos(lista);
-        }
-      } catch (err) {
-        if (!ativo) return;
-
-        const mensagem =
-          err.response?.data?.message ||
-          err.response?.data?.error ||
-          "Nao foi possivel carregar os agendamentos pendentes.";
-        setError(mensagem);
-        setAgendamentos([]);
-      } finally {
-        if (ativo) {
-          setLoading(false);
-        }
-      }
-    }
-
-    carregarAgendamentos();
-
-    return () => {
-      ativo = false;
-    };
-  }, [reloadKey]);
-
-  async function aceitarColeta(agendamentoId) {
-    if (!user?.id) {
-      setError("Nao foi possivel identificar o coletor logado.");
-      return;
-    }
-
-    setAcaoEmAndamentoId(agendamentoId);
-    setAcaoMensagem("");
-    setError("");
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro("");
 
     try {
-      await api.put(`/api/agendamentos/${agendamentoId}/aceitar`, {
-        coletorId: user.id,
-      });
-      setAcaoMensagem("Coleta aceita com sucesso.");
-      recarregar();
-    } catch (err) {
-      const mensagem =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Nao foi possivel aceitar a coleta.";
-      setError(mensagem);
+      const resposta = await api.get("/api/agendamentos/pendentes");
+      const pendentes = Array.isArray(resposta.data) ? resposta.data : [];
+
+      const idsDoadores = [...new Set(pendentes.map((c) => c.doadorId).filter(Boolean))];
+      const idsEnderecos = [...new Set(pendentes.map((c) => c.enderecoId).filter(Boolean))];
+
+      const [doadores, enderecos] = await Promise.all([
+        buscarPorIds(idsDoadores, async (id) => (await api.get(`/api/usuarios/${id}`)).data),
+        buscarPorIds(idsEnderecos, async (id) => (await api.get(`/api/enderecos/${id}`)).data),
+      ]);
+
+      setColetas(
+        pendentes.map((item) => {
+          const doador = doadores.get(item.doadorId);
+          return {
+            id: item.id,
+            dataColeta: item.dataColeta,
+            observacoes: item.observacoes || "",
+            doador: doador ? { nome: doador.nome, telefone: doador.telefone } : null,
+            endereco: montarEndereco(enderecos.get(item.enderecoId)),
+            doacao: {
+              nome: item.doacao?.nome || "Doação",
+              peso: item.doacao?.peso ?? null,
+              imagem: item.doacao?.imagem || "",
+            },
+          };
+        })
+      );
+    } catch (e) {
+      setErro(mensagemDeErro(e, "Não foi possível carregar as coletas disponíveis."));
+      setColetas([]);
     } finally {
-      setAcaoEmAndamentoId("");
+      setCarregando(false);
     }
-  }
+  }, []);
 
-  const agendamentosFiltrados = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
 
-    if (!termo) return agendamentos;
+  const aceitar = async (id) => {
+    setAcaoEmAndamentoId(id);
+    try {
+      await api.put(`/api/agendamentos/${id}/aceitar`, { coletorId: user.id });
+      toast.success("Coleta aceita! Ela já está no seu histórico.");
+      await carregar();
+      return true;
+    } catch (e) {
+      toast.error(mensagemDeErro(e, "Não foi possível aceitar a coleta."));
+      return false;
+    } finally {
+      setAcaoEmAndamentoId(null);
+    }
+  };
 
-    return agendamentos.filter((agendamento) => {
-      return [
-        agendamento.doacao.nome,
-        agendamento.doador.nome,
-        agendamento.doador.telefone,
-        agendamento.endereco.completo,
-        agendamento.observacoes,
-        agendamento.id,
-      ]
-        .filter(Boolean)
-        .some((campo) => campo.toString().toLowerCase().includes(termo));
-    });
-  }, [agendamentos, busca]);
+  const recusar = (id) => {
+    const atualizadas = [...recusadas, String(id)];
+    localStorage.setItem(chaveRecusadas(user.id), JSON.stringify(atualizadas));
+    setRecusadas(atualizadas);
+    toast.success("Coleta recusada. Ela não aparecerá mais para você.");
+    return true;
+  };
+
+  const visiveis = useMemo(
+    () => coletas.filter((c) => !recusadas.includes(String(c.id))),
+    [coletas, recusadas]
+  );
+  const coletasFiltradas = useMemo(() => filtrarDisponiveis(visiveis, filtros), [visiveis, filtros]);
+  const materiais = useMemo(() => listarMateriais(visiveis), [visiveis]);
 
   return {
-    busca,
-    setBusca,
-    agendamentos,
-    agendamentosFiltrados,
-    totalAgendamentos: agendamentos.length,
-    totalFiltrados: agendamentosFiltrados.length,
-    loading,
-    error,
-    acaoMensagem,
+    coletas: visiveis,
+    coletasFiltradas,
+    materiais,
+    filtros,
+    setFiltros,
+    carregando,
+    erro,
     acaoEmAndamentoId,
-    aceitarColeta,
-    recarregar,
+    aceitar,
+    recusar,
+    recarregar: carregar,
   };
 }
