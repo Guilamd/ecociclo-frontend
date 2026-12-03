@@ -1,237 +1,243 @@
-import { useEffect, useState } from "react";
-import { Calendar, CheckCircle2, Clock3, MapPin, Package, RefreshCw, Route, Star, User, Weight, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
-import { Navigation } from "../../../shared/components/Navigation/Navigation.jsx";
-import { useMinhasColetas } from "../hooks/useMinhasColetas.js";
-import "../styles/MinhasDoacoes.css";
-import "../styles/minhas-coletas.css";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronRight, ClipboardList, MoreHorizontal, Package, Phone, RefreshCw, Search, Star, Truck, X } from "lucide-react";
+import {
+  AppLayout,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  Input,
+  Loading,
+  Modal,
+  PageHeader,
+  Select,
+  StatCard,
+  StatusBadge,
+} from "../../../shared/components";
+import { useHistoricoColetor } from "../hooks/useHistoricoColetor";
+import { FILTROS_PERIODO, FILTROS_STATUS, podeCancelar } from "../utils/historico";
+import "../styles/MinhasColetas.css";
 
-const LIMITE_VISIVEL = 3;
-
-function StatusIcon({ status }) {
-  if (status === "CONCLUIDO") {
-    return <CheckCircle2 size={14} />;
-  }
-
-  if (status === "AGUARDANDO_CONFIRMACAO_DO_DOADOR") {
-    return <Clock3 size={14} />;
-  }
-
-  return <Route size={14} />;
-}
+const formatarPeso = (peso) =>
+  peso != null ? `${Number(peso).toLocaleString("pt-BR")} kg` : "Não informado";
 
 export default function MinhasColetas() {
+  const navigate = useNavigate();
+  const [detalhe, setDetalhe] = useState(null);
+  const [paraCancelar, setParaCancelar] = useState(null);
   const {
-    abaAtiva,
-    setAbaAtiva,
+    coletas,
     coletasFiltradas,
     contagens,
-    resumo,
-    loading,
-    error,
+    avaliacao,
+    filtros,
+    setFiltros,
+    carregando,
+    erro,
+    acaoEmAndamentoId,
+    cancelar,
     recarregar,
-  } = useMinhasColetas();
+  } = useHistoricoColetor();
 
-  const [mostrarTodas, setMostrarTodas] = useState(false);
+  const alterarFiltro = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }));
+  const verDisponiveis = () => navigate("/coletas-disponiveis");
 
-  // Sempre que trocar de aba, volta a exibir só as 3 primeiras
-  useEffect(() => {
-    setMostrarTodas(false);
-  }, [abaAtiva]);
+  const confirmarCancelamento = async () => {
+    if (await cancelar(paraCancelar.id)) setParaCancelar(null);
+  };
 
-  const temMaisDoQueLimite = coletasFiltradas.length > LIMITE_VISIVEL;
-  const coletasExibidas = mostrarTodas
-    ? coletasFiltradas
-    : coletasFiltradas.slice(0, LIMITE_VISIVEL);
+  const colunas = [
+    {
+      key: "material",
+      header: "Material",
+      render: (c) => (
+        <div className="hc-celula">
+          <strong>{c.doacao.nome}</strong>
+          {c.doador?.nome && <span>Doador: {c.doador.nome}</span>}
+        </div>
+      ),
+    },
+    {
+      key: "data",
+      header: "Data",
+      render: (c) => (
+        <div className="hc-celula">
+          <strong>{c.data}</strong>
+          <span>{c.horario}</span>
+        </div>
+      ),
+    },
+    { key: "endereco", header: "Endereço", render: (c) => <span className="hc-endereco">{c.endereco.completo}</span> },
+    { key: "status", header: "Status", render: (c) => <StatusBadge status={c.status} /> },
+    {
+      key: "detalhes",
+      header: "Detalhes",
+      render: (c) => (
+        <Button variant="ghost" className="hc-detalhes" aria-label={`Detalhes de ${c.doacao.nome}`} onClick={() => setDetalhe(c)}>
+          <MoreHorizontal size={18} />
+        </Button>
+      ),
+    },
+    {
+      key: "acoes",
+      header: "Ações",
+      render: (c) => (
+        <Button
+          variant="ghost"
+          className="hc-cancelar"
+          icon={<X size={16} />}
+          disabled={!podeCancelar(c.status)}
+          onClick={() => setParaCancelar(c)}
+        >
+          Cancelar
+        </Button>
+      ),
+    },
+  ];
+
+  let conteudo;
+  if (carregando) {
+    conteudo = <Loading what="histórico" />;
+  } else if (erro) {
+    conteudo = (
+      <EmptyState
+        icon={<ClipboardList size={24} />}
+        title="Não foi possível carregar o histórico"
+        description={erro}
+        action={<Button variant="secondary" onClick={recarregar}>Tentar novamente</Button>}
+      />
+    );
+  } else if (coletas.length === 0) {
+    conteudo = (
+      <EmptyState
+        icon={<Package size={24} />}
+        title="Você ainda não aceitou nenhuma coleta"
+        description="Veja os pedidos abertos na sua região e aceite o primeiro."
+        action={<Button onClick={verDisponiveis}>Ver coletas disponíveis</Button>}
+      />
+    );
+  } else {
+    conteudo = (
+      <DataTable
+        columns={colunas}
+        rows={coletasFiltradas}
+        total={coletas.length}
+        itemLabel="coletas"
+        emptyMessage="Nenhuma coleta encontrada com esses filtros."
+      />
+    );
+  }
 
   return (
-    <div className="mc-page">
-      <Navigation />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Coletas"
+        title="Histórico de coletas"
+        subtitle="Acompanhe o que já foi aceito, concluído ou cancelado no seu perfil."
+        actions={
+          <>
+            <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+              Atualizar
+            </Button>
+            <Button onClick={verDisponiveis}>
+              Ver coletas disponíveis <ChevronRight size={16} />
+            </Button>
+          </>
+        }
+      />
 
-      <main className="mc-main">
-        <section className="mc-header">
-          <p className="mc-kicker">Coletor</p>
-          <h1>Minhas coletas</h1>
-          <p className="mc-subtitle">
-            Veja as coletas que você aceitou e as que já foram concluídas.
-          </p>
-        </section>
+      <div className="hc-stats">
+        <StatCard icon={<ClipboardList size={20} />} value={contagens.total} label="Total" tone="purple" />
+        <StatCard icon={<Truck size={20} />} value={contagens.emAndamento} label="Em andamento" tone="yellow" />
+        <StatCard icon={<Package size={20} />} value={contagens.coletadas} label="Coletadas" tone="green" />
+        <StatCard icon={<X size={20} />} value={contagens.canceladas} label="Canceladas" tone="red" />
+        <StatCard
+          icon={<Star size={20} />}
+          value={avaliacao != null ? avaliacao.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—"}
+          label="Avaliação"
+          tone="teal"
+        />
+      </div>
 
-        <section className="mc-summary">
-          <article className="mc-summary-card">
-            <span className="mc-summary-label">Aceitas</span>
-            <strong>{resumo.emAndamento}</strong>
-            <small>Coletas em andamento no seu fluxo</small>
-          </article>
+      <div className="hc-filtros">
+        <Input
+          icon={<Search size={16} />}
+          placeholder="Buscar por material, doador ou endereço"
+          value={filtros.busca}
+          onChange={alterarFiltro("busca")}
+          aria-label="Buscar por material, doador ou endereço"
+        />
+        <Select value={filtros.status} onChange={alterarFiltro("status")} aria-label="Status">
+          {FILTROS_STATUS.filter((s) => s.valor !== "PENDENTE").map((s) => (
+            <option key={s.valor} value={s.valor}>{s.label}</option>
+          ))}
+        </Select>
+        <Select value={filtros.periodo} onChange={alterarFiltro("periodo")} aria-label="Período">
+          {FILTROS_PERIODO.map((p) => (
+            <option key={p.valor} value={p.valor}>{p.label}</option>
+          ))}
+        </Select>
+      </div>
 
-          <article className="mc-summary-card">
-            <span className="mc-summary-label">Concluídas</span>
-            <strong>{resumo.finalizadas}</strong>
-            <small>Coletas já finalizadas com pontos gerados</small>
-          </article>
+      {conteudo}
 
-          <article className="mc-summary-card">
-            <span className="mc-summary-label">Total</span>
-            <strong>{resumo.total}</strong>
-            <small>Histórico geral da sua atuação</small>
-          </article>
-        </section>
-
-        <section className="mc-content">
-          <div className="mc-abas">
-            <button
-              className={`mc-aba ${abaAtiva === "aceitas" ? "mc-aba--ativa" : ""}`}
-              onClick={() => setAbaAtiva("aceitas")}
-            >
-              <span className="mc-aba-label">Aceitas</span>
-              <span className={`mc-aba-count ${abaAtiva === "aceitas" ? "mc-aba-count--ativa" : ""}`}>
-                {contagens.aceitas}
-              </span>
-            </button>
-
-            <button
-              className={`mc-aba ${abaAtiva === "concluidas" ? "mc-aba--ativa" : ""}`}
-              onClick={() => setAbaAtiva("concluidas")}
-            >
-              <span className="mc-aba-label">Concluídas</span>
-              <span className={`mc-aba-count ${abaAtiva === "concluidas" ? "mc-aba-count--ativa" : ""}`}>
-                {contagens.concluidas}
-              </span>
-            </button>
-          </div>
-
-          {error && (
-            <div className="mc-alerta">
-              <AlertCircle size={16} />
-              <span>{error}</span>
-              <button type="button" className="mc-recarregar-btn" onClick={recarregar}>
-                <RefreshCw size={14} />
-                Tentar novamente
-              </button>
+      <Modal
+        open={!!detalhe}
+        onClose={() => setDetalhe(null)}
+        title={detalhe?.doacao.nome}
+        subtitle={detalhe && `${detalhe.data} às ${detalhe.horario}`}
+        size="sm"
+      >
+        {detalhe && (
+          <dl className="hc-detalhe">
+            <div>
+              <dt>Status</dt>
+              <dd><StatusBadge status={detalhe.status} /></dd>
             </div>
-          )}
-
-          <div className="mc-lista">
-            {loading ? (
-              <div className="mc-empty">
-                <Package size={40} strokeWidth={1.2} />
-                <p>Carregando suas coletas.</p>
-                <span>Estamos buscando os agendamentos vinculados ao seu perfil.</span>
-              </div>
-            ) : coletasFiltradas.length === 0 ? (
-              <div className="mc-empty">
-                <Package size={40} strokeWidth={1.2} />
-                <p>Nenhuma coleta encontrada nessa aba.</p>
-                <span>As coletas aceitas e concluídas aparecerão aqui quando forem vinculadas ao seu usuário.</span>
-              </div>
-            ) : (
-              coletasExibidas.map((coleta, index) => (
-                <article className="mc-card" key={coleta.id} style={{ animationDelay: `${index * 60}ms` }}>
-                  <div
-                    className={`mc-card-stripe ${
-                      coleta.status === "CONCLUIDO" ? "mc-card-stripe--concluida" : "mc-card-stripe--ativa"
-                    }`}
-                  />
-
-                  <div className="mc-card-inner">
-                    <div className="mc-card-header">
-                      <div className="mc-card-title">
-                        <div className="mc-icon-wrap">
-                          <Package size={18} />
-                        </div>
-                        <div>
-                          <h3>{coleta.doacao?.nome || "Coleta"}</h3>
-                          <p>{coleta.destaque}</p>
-                        </div>
-                      </div>
-
-                      <span className={`mc-badge ${coleta.statusClass}`}>
-                        <StatusIcon status={coleta.status} />
-                        {coleta.statusLabel}
-                      </span>
-                    </div>
-
-                    <div className="mc-divider" />
-
-                    <div className="mc-card-body">
-                      <div className="mc-meta-grid">
-                        <div className="mc-meta-item">
-                          <Calendar size={14} className="mc-meta-icon" />
-                          <div>
-                            <span className="mc-meta-label">Data e hora</span>
-                            <span className="mc-meta-value">{coleta.dataColetaFormatada}</span>
-                          </div>
-                        </div>
-
-                        <div className="mc-meta-item">
-                          <MapPin size={14} className="mc-meta-icon" />
-                          <div>
-                            <span className="mc-meta-label">Endereço</span>
-                            <span className="mc-meta-value">{coleta.endereco?.completo || "Endereco nao informado"}</span>
-                          </div>
-                        </div>
-
-                        <div className="mc-meta-item">
-                          <Weight size={14} className="mc-meta-icon" />
-                          <div>
-                            <span className="mc-meta-label">Peso estimado</span>
-                            <span className="mc-meta-value mc-meta-value--strong">
-                              {coleta.doacao?.peso != null ? `${coleta.doacao.peso} kg` : "Nao informado"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="mc-meta-item">
-                          <User size={14} className="mc-meta-icon" />
-                          <div>
-                            <span className="mc-meta-label">Doador</span>
-                            <span className="mc-meta-value mc-meta-value--strong">
-                              {coleta.doador?.nome || "Doador nao informado"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mc-observacao">
-                        {coleta.observacoes || coleta.etapa || "Sem observações."}
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-
-          {!loading && temMaisDoQueLimite && (
-            <div className="mc-ver-todas-wrap">
-              <button
-                type="button"
-                className="mc-ver-todas-btn"
-                onClick={() => setMostrarTodas((valor) => !valor)}
-              >
-                {mostrarTodas ? (
-                  <>
-                    <ChevronUp size={14} />
-                    Ver menos
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={14} />
-                    Ver todas ({coletasFiltradas.length})
-                  </>
+            <div>
+              <dt>Endereço</dt>
+              <dd>{detalhe.endereco.completo}</dd>
+            </div>
+            <div>
+              <dt>Peso estimado</dt>
+              <dd>{formatarPeso(detalhe.doacao.peso)}</dd>
+            </div>
+            <div>
+              <dt>Doador</dt>
+              <dd>
+                {detalhe.doador?.nome || "Não informado"}
+                {detalhe.doador?.telefone && (
+                  <span className="hc-detalhe__telefone">
+                    <Phone size={14} aria-hidden="true" /> {detalhe.doador.telefone}
+                  </span>
                 )}
-              </button>
+              </dd>
             </div>
-          )}
+            {detalhe.observacoes && (
+              <div>
+                <dt>Observações</dt>
+                <dd>{detalhe.observacoes}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </Modal>
 
-          <section className="mc-footer-note">
-            <Star size={16} />
-            <p>
-              As coletas aceitas seguem em andamento até a conclusão. As concluídas ficam registradas
-              no histórico da sua atuação.
-            </p>
-          </section>
-        </section>
-      </main>
-    </div>
+      <ConfirmDialog
+        open={!!paraCancelar}
+        title="Cancelar coleta"
+        message={
+          <>
+            Tem certeza que deseja cancelar a coleta de <strong>{paraCancelar?.doacao.nome}</strong> do dia{" "}
+            {paraCancelar?.data}? Ela também será cancelada para o doador.
+          </>
+        }
+        confirmLabel="Sim, cancelar"
+        loading={acaoEmAndamentoId === paraCancelar?.id}
+        onConfirm={confirmarCancelamento}
+        onCancel={() => setParaCancelar(null)}
+      />
+    </AppLayout>
   );
 }
