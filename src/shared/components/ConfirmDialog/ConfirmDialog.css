@@ -31,6 +31,11 @@
   color: var(--color-danger);
 }
 
+.confirm__icon--primary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
 .confirm__title {
   margin: var(--space-3) 0 var(--space-2);
   font-size: var(--text-lg);
@@ -41,6 +46,11 @@
 .confirm__message {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
+}
+
+.confirm__body {
+  margin-top: var(--space-4);
+  text-align: left;
 }
 
 .confirm__actions {

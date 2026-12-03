@@ -11,6 +11,8 @@ describe('StatusBadge', () => {
     ['SEM_ESTOQUE', 'Sem estoque', 'badge--warning'],
     ['HOJE', 'Hoje', 'badge--warning'],
     ['EM_BREVE', 'Em breve', 'badge--neutral'],
+    ['APROVADO', 'Aprovado', 'badge--success'],
+    ['RECUSADO', 'Recusado', 'badge--danger'],
   ])('%s → "%s" com %s', (status, texto, classe) => {
     render(<StatusBadge status={status} />);
     expect(screen.getByText(texto)).toHaveClass(classe);

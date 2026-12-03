@@ -11,6 +11,8 @@ const STATUS = {
   EM_BREVE: { label: 'Em breve', tone: 'neutral' },
   ATIVA: { label: 'Ativa', tone: 'success' },
   INATIVA: { label: 'Inativa', tone: 'neutral' },
+  APROVADO: { label: 'Aprovado', tone: 'success' },
+  RECUSADO: { label: 'Recusado', tone: 'danger' },
 };
 
 export function StatusBadge({ status, children }) {
