@@ -1,298 +1,298 @@
-import { useState } from "react";
-import { Navigation } from '../../../shared/components/Navigation/Navigation.jsx';
-import "../styles/ValidarColetores.css";
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Search,
+  UserCheck,
+  UserX,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  AppLayout,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  FormField,
+  Input,
+  PageHeader,
+  StatCard,
+  StatusBadge,
+  Tabs,
+  Textarea,
+} from '../../../shared/components';
+import { ColetorDetalhesModal } from '../components/ColetorDetalhesModal';
+import { TransporteIcone } from '../components/TransporteIcone';
+import { gerarIniciais, useValidarColetores } from '../hooks/useValidarColetores';
+import '../styles/ValidarColetores.css';
 
-const coletoresMock = [
-  {
-    id: 1,
-    nome: "Carlos Eduardo Silva",
-    email: "carlos.silva@email.com",
-    telefone: "(74) 99812-3344",
-    foto: null,
-    documento: "CPF: 123.456.789-00",
-    docFoto: null,
-    regioes: ["Centro", "Bairro São João", "Vila Nova"],
-    transporte: "Bicicleta",
-    dataPedido: "28/05/2025",
-    status: "pendente",
-  },
-  {
-    id: 2,
-    nome: "Fernanda Oliveira Santos",
-    email: "fernanda.oliveira@email.com",
-    telefone: "(74) 98765-1122",
-    foto: null,
-    documento: "CPF: 987.654.321-00",
-    docFoto: null,
-    regioes: ["Jardim América", "Pedra Branca"],
-    transporte: "A pé",
-    dataPedido: "30/05/2025",
-    status: "pendente",
-  },
-  {
-    id: 3,
-    nome: "Roberto Almeida Costa",
-    email: "roberto.costa@email.com",
-    telefone: "(74) 99001-5566",
-    foto: null,
-    documento: "CPF: 456.123.789-00",
-    docFoto: null,
-    regioes: ["Irecê Centro", "Aeroporto", "São Francisco"],
-    transporte: "Carro",
-    dataPedido: "01/06/2025",
-    status: "pendente",
-  },
-  {
-    id: 4,
-    nome: "Mariana Conceição Lima",
-    email: "mariana.lima@email.com",
-    telefone: "(74) 98234-7788",
-    foto: null,
-    documento: "CPF: 321.654.987-00",
-    docFoto: null,
-    regioes: ["Conjunto Habitacional", "Novo Horizonte"],
-    transporte: "Carroça",
-    dataPedido: "02/06/2025",
-    status: "pendente",
-  },
-];
+function renderEmptyState(aba, busca) {
+  const semBusca = !busca.trim();
 
-const transporteIcone = {
-  "Bicicleta": "🚲",
-  "A pé": "🚶",
-  "Carro": "🚗",
-  "Carroça": "🛒",
-  "Moto": "🏍️",
-};
+  if (aba === 'pendentes' && semBusca) {
+    return (
+      <EmptyState
+        icon={<CheckCircle2 size={24} />}
+        title="Nenhum pedido pendente no momento."
+        description="Todos os cadastros de coletores já foram analisados."
+      />
+    );
+  }
 
-function Avatar({ nome, size = 56 }) {
-  const iniciais = nome
-    .split(" ")
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
+  if (aba === 'processados' && semBusca) {
+    return (
+      <EmptyState
+        icon={<Users size={24} />}
+        title="Nenhum coletor processado ainda"
+        description="Os coletores aprovados ou recusados aparecerão nesta aba."
+      />
+    );
+  }
+
   return (
-    <div
-      className="vc-avatar"
-      style={{ width: size, height: size, fontSize: size * 0.36 }}
-    >
-      {iniciais}
-    </div>
+    <EmptyState
+      icon={<Users size={24} />}
+      title="Nenhum coletor encontrado"
+      description="Tente outro termo de busca ou altere a aba selecionada."
+    />
   );
 }
 
 export default function ValidarColetores() {
-  const [coletores, setColetores] = useState(coletoresMock);
-  const [selecionado, setSelecionado] = useState(null);
-  const [recusando, setRecusando] = useState(false);
-  const [motivoRecusa, setMotivoRecusa] = useState("");
-  const [toast, setToast] = useState(null);
+  const {
+    coletoresFiltrados,
+    aba,
+    setAba,
+    busca,
+    setBusca,
+    contagens,
+    selecionado,
+    paraAprovar,
+    paraRecusar,
+    motivoRecusa,
+    setMotivoRecusa,
+    abrirDetalhes,
+    fecharDetalhes,
+    solicitarAprovacao,
+    cancelarAprovacao,
+    confirmarAprovacao,
+    solicitarRecusa,
+    cancelarRecusa,
+    confirmarRecusa,
+  } = useValidarColetores();
 
-  const pendentes = coletores.filter((c) => c.status === "pendente");
-  const processados = coletores.filter((c) => c.status !== "pendente");
+  const abas = [
+    { id: 'pendentes', label: 'Pendentes', count: contagens.pendentes },
+    { id: 'processados', label: 'Processados', count: contagens.processados },
+    { id: 'todos', label: 'Todos', count: contagens.total },
+  ];
 
-  function mostrarToast(msg, tipo = "sucesso") {
-    setToast({ msg, tipo });
-    setTimeout(() => setToast(null), 3500);
-  }
-
-  function aprovar() {
-    setColetores((prev) =>
-      prev.map((c) => (c.id === selecionado.id ? { ...c, status: "aprovado" } : c))
-    );
-    mostrarToast(`${selecionado.nome} foi aprovado como Coletor Licenciado! ✅`);
-    setSelecionado(null);
-  }
-
-  function recusar() {
-    if (!motivoRecusa.trim()) return;
-    setColetores((prev) =>
-      prev.map((c) =>
-        c.id === selecionado.id
-          ? { ...c, status: "recusado", motivoRecusa }
-          : c
-      )
-    );
-    mostrarToast(`Pedido de ${selecionado.nome} foi recusado.`, "erro");
-    setSelecionado(null);
-    setRecusando(false);
-    setMotivoRecusa("");
-  }
-
-  function abrirDetalhe(coletor) {
-    setSelecionado(coletor);
-    setRecusando(false);
-    setMotivoRecusa("");
-  }
-
-  return (
-    <div className="vc-wrapper">
-      <Navigation />
-
-      <main className="vc-page">
-        {/* Toast */}
-        {toast && (
-          <div className={`vc-toast vc-toast--${toast.tipo}`}>{toast.msg}</div>
-        )}
-
-        {/* Header */}
-        <div className="vc-header">
-          <span className="vc-breadcrumb">ADMINISTRAÇÃO</span>
-          <h1 className="vc-titulo">Validar Coletores</h1>
-          <p className="vc-subtitulo">
-            Analise e aprove os pedidos de cadastro de novos coletores.
-          </p>
-        </div>
-
-        <div className="vc-content">
-          {/* Lista */}
-          <div className="vc-lista">
-            {pendentes.length === 0 && (
-              <div className="vc-vazio">
-                <span className="vc-vazio-icon">🎉</span>
-                <p>Nenhum pedido pendente no momento.</p>
-              </div>
-            )}
-
-            {pendentes.map((c) => (
-              <div
-                key={c.id}
-                className={`vc-item ${selecionado?.id === c.id ? "vc-item--ativo" : ""}`}
-                onClick={() => abrirDetalhe(c)}
-              >
-                <Avatar nome={c.nome} size={44} />
-                <div className="vc-item-info">
-                  <span className="vc-item-nome">{c.nome}</span>
-                  <span className="vc-item-meta">
-                    {transporteIcone[c.transporte] || "🚛"} {c.transporte} · {c.dataPedido}
-                  </span>
-                </div>
-                <span className="vc-item-badge">Pendente</span>
-              </div>
-            ))}
-
-            {processados.length > 0 && (
-              <>
-                <div className="vc-secao-label">Processados</div>
-                {processados.map((c) => (
-                  <div key={c.id} className="vc-item vc-item--processado">
-                    <Avatar nome={c.nome} size={44} />
-                    <div className="vc-item-info">
-                      <span className="vc-item-nome">{c.nome}</span>
-                      <span className="vc-item-meta">{c.dataPedido}</span>
-                    </div>
-                    <span className={`vc-item-badge vc-item-badge--${c.status}`}>
-                      {c.status === "aprovado" ? "Aprovado" : "Recusado"}
-                    </span>
-                  </div>
-                ))}
-              </>
-            )}
+  const colunas = [
+    {
+      key: 'coletor',
+      header: 'Coletor',
+      render: (coletor) => (
+        <div className="vc-coletor-celula">
+          <span className="vc-avatar" aria-hidden="true">
+            {gerarIniciais(coletor.nome)}
+          </span>
+          <div className="vc-coletor-info">
+            <span className="vc-coletor-nome">{coletor.nome}</span>
+            <span className="vc-coletor-email">{coletor.email}</span>
           </div>
-
-          {/* Painel de detalhe */}
-          {selecionado ? (
-            <div className="vc-detalhe">
-              <div className="vc-detalhe-header">
-                <Avatar nome={selecionado.nome} size={64} />
-                <div>
-                  <h2 className="vc-detalhe-nome">{selecionado.nome}</h2>
-                  <span className="vc-detalhe-data">
-                    Pedido em {selecionado.dataPedido}
-                  </span>
-                </div>
-              </div>
-
-              <div className="vc-detalhe-grid">
-                <div className="vc-detalhe-bloco">
-                  <span className="vc-detalhe-rotulo">📧 E-mail</span>
-                  <span className="vc-detalhe-valor">{selecionado.email}</span>
-                </div>
-                <div className="vc-detalhe-bloco">
-                  <span className="vc-detalhe-rotulo">📱 Telefone</span>
-                  <span className="vc-detalhe-valor">{selecionado.telefone}</span>
-                </div>
-                <div className="vc-detalhe-bloco">
-                  <span className="vc-detalhe-rotulo">🪪 Documento</span>
-                  <span className="vc-detalhe-valor">{selecionado.documento}</span>
-                </div>
-                <div className="vc-detalhe-bloco">
-                  <span className="vc-detalhe-rotulo">
-                    {transporteIcone[selecionado.transporte] || "🚛"} Transporte
-                  </span>
-                  <span className="vc-detalhe-valor">{selecionado.transporte}</span>
-                </div>
-              </div>
-
-              <div className="vc-detalhe-bloco vc-detalhe-bloco--full">
-                <span className="vc-detalhe-rotulo">📍 Regiões de atendimento</span>
-                <div className="vc-tags">
-                  {selecionado.regioes.map((r) => (
-                    <span key={r} className="vc-tag">{r}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="vc-detalhe-bloco vc-detalhe-bloco--full">
-                <span className="vc-detalhe-rotulo">🪪 Foto do documento</span>
-                <div className="vc-doc-placeholder">
-                  <span>Imagem do documento não disponível nesta demonstração</span>
-                </div>
-              </div>
-
-              {!recusando ? (
-                <div className="vc-acoes">
-                  <button className="vc-btn vc-btn--aprovar" onClick={aprovar}>
-                    ✅ Aprovar Coletor
-                  </button>
-                  <button
-                    className="vc-btn vc-btn--recusar"
-                    onClick={() => setRecusando(true)}
-                  >
-                    ❌ Recusar
-                  </button>
-                </div>
-              ) : (
-                <div className="vc-recusa-form">
-                  <label className="vc-detalhe-rotulo">
-                    Motivo da recusa (obrigatório)
-                  </label>
-                  <textarea
-                    className="vc-textarea"
-                    placeholder="Ex: Foto do documento ilegível. Por favor, reenvie uma imagem mais nítida."
-                    value={motivoRecusa}
-                    onChange={(e) => setMotivoRecusa(e.target.value)}
-                    rows={3}
-                  />
-                  <div className="vc-acoes">
-                    <button
-                      className="vc-btn vc-btn--recusar"
-                      onClick={recusar}
-                      disabled={!motivoRecusa.trim()}
-                    >
-                      Confirmar Recusa
-                    </button>
-                    <button
-                      className="vc-btn vc-btn--cancelar"
-                      onClick={() => setRecusando(false)}
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="vc-detalhe vc-detalhe--vazio">
-              <div className="vc-detalhe-placeholder">
-                <span className="vc-placeholder-icon">👆</span>
-                <p>Selecione um coletor na lista para ver os detalhes e tomar uma decisão.</p>
-              </div>
-            </div>
+        </div>
+      ),
+    },
+    {
+      key: 'transporte',
+      header: 'Transporte',
+      render: (coletor) => (
+        <span className="vc-transporte-celula">
+          <TransporteIcone transporte={coletor.transporte} size={16} />
+          <span>{coletor.transporte}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'regioes',
+      header: 'Regiões',
+      render: (coletor) => (
+        <div className="vc-regioes-celula">
+          {coletor.regioes.slice(0, 2).map((regiao) => (
+            <span key={regiao} className="vc-tag">
+              {regiao}
+            </span>
+          ))}
+          {coletor.regioes.length > 2 && (
+            <span className="vc-tag vc-tag--mais">
+              +{coletor.regioes.length - 2}
+            </span>
           )}
         </div>
-      </main>
-    </div>
+      ),
+    },
+    {
+      key: 'dataPedido',
+      header: 'Pedido em',
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (coletor) => <StatusBadge status={coletor.status} />,
+    },
+    {
+      key: 'detalhes',
+      header: 'Detalhes',
+      render: (coletor) => (
+        <button
+          type="button"
+          className="vc-icon-btn vc-icon-btn--details"
+          aria-label={`Ver detalhes de ${coletor.nome}`}
+          onClick={() => abrirDetalhes(coletor)}
+        >
+          <Eye size={16} aria-hidden="true" />
+        </button>
+      ),
+    },
+    {
+      key: 'acoes',
+      header: 'Ações',
+      render: (coletor) =>
+        coletor.status === 'pendente' ? (
+          <div className="vc-acoes-celula">
+            <button
+              type="button"
+              className="vc-icon-btn vc-icon-btn--approve"
+              aria-label={`Aprovar ${coletor.nome}`}
+              onClick={() => solicitarAprovacao(coletor)}
+            >
+              <Check size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="vc-icon-btn vc-icon-btn--reject"
+              aria-label={`Recusar ${coletor.nome}`}
+              onClick={() => solicitarRecusa(coletor)}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <span className="vc-processado-label">Processado</span>
+        ),
+    },
+  ];
+
+  return (
+    <AppLayout>
+      <div className="vc-screen">
+        <PageHeader
+          eyebrow="Administração"
+          title="Validar coletores"
+          subtitle="Analise e aprove os pedidos de cadastro de novos coletores."
+        />
+
+        <section
+          className="vc-stats"
+          aria-label="Indicadores de validação de coletores"
+        >
+          <StatCard
+            icon={<Clock size={20} />}
+            value={contagens.pendentes}
+            label="Pendentes"
+            tone="yellow"
+            highlight={contagens.pendentes > 0}
+          />
+          <StatCard
+            icon={<UserCheck size={20} />}
+            value={contagens.aprovados}
+            label="Aprovados"
+            tone="green"
+          />
+          <StatCard
+            icon={<UserX size={20} />}
+            value={contagens.recusados}
+            label="Recusados"
+            tone="red"
+          />
+        </section>
+
+        <section className="vc-controles">
+          <Tabs tabs={abas} active={aba} onChange={setAba} />
+          <div className="vc-busca">
+            <Input
+              icon={<Search size={16} />}
+              placeholder="Buscar por nome, e-mail, CPF ou região"
+              aria-label="Buscar coletores"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+        </section>
+
+        {coletoresFiltrados.length === 0 ? (
+          renderEmptyState(aba, busca)
+        ) : (
+          <DataTable
+            columns={colunas}
+            rows={coletoresFiltrados}
+            total={coletoresFiltrados.length}
+            itemLabel="coletores"
+          />
+        )}
+      </div>
+
+      <ColetorDetalhesModal
+        open={!!selecionado}
+        coletor={selecionado}
+        onClose={fecharDetalhes}
+        onAprovar={solicitarAprovacao}
+        onRecusar={solicitarRecusa}
+      />
+
+      <ConfirmDialog
+        open={!!paraAprovar}
+        title="Aprovar coletor"
+        message={
+          <>
+            Tem certeza que deseja aprovar{' '}
+            <strong>{paraAprovar?.nome}</strong> como Coletor Licenciado?
+          </>
+        }
+        confirmLabel="Sim, aprovar"
+        cancelLabel="Voltar"
+        confirmVariant="primary"
+        onConfirm={confirmarAprovacao}
+        onCancel={cancelarAprovacao}
+      />
+
+      <ConfirmDialog
+        open={!!paraRecusar}
+        title="Recusar coletor"
+        message={
+          <>
+            Informe o motivo para recusar o pedido de{' '}
+            <strong>{paraRecusar?.nome}</strong>.
+          </>
+        }
+        confirmLabel="Sim, recusar"
+        cancelLabel="Voltar"
+        confirmVariant="danger"
+        confirmDisabled={!motivoRecusa.trim()}
+        onConfirm={confirmarRecusa}
+        onCancel={cancelarRecusa}
+      >
+        <FormField label="Motivo da recusa" id="vc-motivo-recusa" required>
+          <Textarea
+            id="vc-motivo-recusa"
+            placeholder="Ex: Foto do documento ilegível. Por favor, reenvie uma imagem mais nítida."
+            value={motivoRecusa}
+            onChange={(e) => setMotivoRecusa(e.target.value)}
+            rows={3}
+          />
+        </FormField>
+      </ConfirmDialog>
+    </AppLayout>
   );
 }
