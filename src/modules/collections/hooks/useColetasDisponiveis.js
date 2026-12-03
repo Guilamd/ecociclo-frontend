@@ -7,7 +7,7 @@ import { filtrarDisponiveis, listarMateriais } from "../utils/coletasDisponiveis
 
 const chaveRecusadas = (userId) => `ecoCicloRecusadas:${userId}`;
 
-function lerRecusadas(userId) {
+export function lerRecusadas(userId) {
   try {
     return JSON.parse(localStorage.getItem(chaveRecusadas(userId))) || [];
   } catch {
