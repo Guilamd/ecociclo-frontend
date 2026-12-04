@@ -3,10 +3,10 @@ import { useAuth } from "../../../context/AuthContext";
 import { listarAvaliacoes } from "../services/avaliacaoService";
 
 function formatarData(valor) {
-  if (!valor) return "Data nao informada";
+  if (!valor) return "Data não informada";
 
   const data = new Date(valor);
-  if (Number.isNaN(data.getTime())) return "Data nao informada";
+  if (Number.isNaN(data.getTime())) return "Data não informada";
 
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -17,9 +17,26 @@ function formatarData(valor) {
   }).format(data);
 }
 
+const MENSAGEM_ERRO_PADRAO =
+  "Não foi possível carregar as avaliações. Tente novamente em instantes.";
+
+function traduzirErroListagem(erro) {
+  const bruto =
+    erro?.response?.data?.message ||
+    erro?.response?.data?.error ||
+    "";
+  const texto = String(bruto).trim();
+
+  if (!texto || /(sql|exception|hibernate|stack|jpa)/i.test(texto)) {
+    return MENSAGEM_ERRO_PADRAO;
+  }
+
+  return texto;
+}
+
 function normalizarAvaliacao(avaliacao) {
   const agendamentoId = String(avaliacao.agendamentoId || "");
-  const titulo = agendamentoId ? `Agendamento #${agendamentoId.slice(0, 8)}` : "Avaliacao recebida";
+  const titulo = agendamentoId ? `Agendamento #${agendamentoId.slice(0, 8)}` : "Avaliação recebida";
 
   return {
     id: avaliacao.id,
@@ -30,7 +47,7 @@ function normalizarAvaliacao(avaliacao) {
     agendamentoId,
     doadorId: avaliacao.doadorId || "",
     coletorId: avaliacao.coletorId || "",
-    tipo: "Avaliacao recebida",
+    tipo: "Avaliação recebida",
     coletor: titulo,
     titulo,
     subtitulo: agendamentoId ? `Vinculada ao agendamento ${agendamentoId.slice(0, 8)}` : "",
@@ -76,11 +93,7 @@ export function useMinhasAvaliacoes() {
         }
       } catch (erro) {
         if (!ativo) return;
-        const mensagem =
-          erro.response?.data?.message ||
-          erro.response?.data?.error ||
-          "Nao foi possivel carregar as avaliacoes.";
-        setError(mensagem);
+        setError(traduzirErroListagem(erro));
         setAvaliacoes([]);
       } finally {
         if (ativo) {

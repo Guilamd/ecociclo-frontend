@@ -1,8 +1,24 @@
 import { useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Award,
+  Filter,
+  MessageSquare,
+  RefreshCw,
+  Star,
+} from "lucide-react";
+import {
+  AppLayout,
+  Button,
+  EmptyState,
+  Loading,
+  PageHeader,
+  StatCard,
+} from "../../../shared/components";
 import CardAvaliacao from "../components/CardAvaliacao.jsx";
 import ResumoEstrelas from "../components/ResumoEstrelas.jsx";
 import FiltrosBotoes from "../components/FiltrosBotoes.jsx";
-import { Navigation } from "../../../shared/components/Navigation/Navigation.jsx";
 import { useMinhasAvaliacoes } from "../hooks/useMinhasAvaliacoes";
 import "../styles/MinhasAvaliacoes.css";
 
@@ -20,53 +36,92 @@ export default function MinhasAvaliacoes() {
   } = useMinhasAvaliacoes();
 
   return (
-    <div className="minhas-avaliacoes">
-      <Navigation />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Perfil / Avaliações"
+        title="Minhas avaliações"
+        subtitle="Acompanhe a média das suas notas e os comentários deixados pelos doadores."
+        actions={
+          <>
+            <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+              Atualizar
+            </Button>
+            <Button variant="secondary" icon={<ArrowLeft size={16} />} onClick={() => navigate("/perfil")}>
+              Voltar ao perfil
+            </Button>
+          </>
+        }
+      />
 
-      <main className="avaliacoes-conteudo">
-        <header className="avaliacoes-conteudo__header">
-          <button className="btn-voltar" onClick={() => navigate("/perfil")} aria-label="Voltar">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M19 12H5M12 5l-7 7 7 7" />
-            </svg>
-            <span>Minhas avaliações</span>
-          </button>
-        </header>
-
-        <ResumoEstrelas avaliacoes={avaliacoes} />
-        <FiltrosBotoes filtroAtivo={filtroAtivo} onFiltroChange={setFiltroAtivo} />
-
-        <section className="avaliacoes-resumo-texto">
-          <span>{resumo.total} avaliações recebidas</span>
-          <span>Média {resumo.media.toFixed(1)} estrelas</span>
-        </section>
-
-        {error && (
-          <div className="lista-vazia lista-vazia--erro">
-            <p>{error}</p>
-            <button type="button" className="filtro-btn filtro-btn--ativo" onClick={recarregar}>
+      {loading ? (
+        <Loading what="avaliações" />
+      ) : error ? (
+        <EmptyState
+          icon={<AlertCircle size={24} />}
+          title="Não foi possível carregar as avaliações"
+          description={error}
+          action={
+            <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
               Tentar novamente
-            </button>
-          </div>
-        )}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="ma-conteudo">
+          <section className="ma-stats" aria-label="Resumo das avaliações">
+            <StatCard
+              icon={<Award size={20} />}
+              value={resumo.total}
+              label="Avaliações recebidas"
+              tone="green"
+            />
+            <StatCard
+              icon={<Star size={20} />}
+              value={resumo.total > 0 ? resumo.media.toFixed(1) : "—"}
+              label="Nota média"
+              tone="yellow"
+            />
+            <StatCard
+              icon={<MessageSquare size={20} />}
+              value={resumo.comentarios}
+              label="Com comentário"
+              tone="blue"
+            />
+          </section>
 
-        <section className="lista-avaliacoes" aria-live="polite">
-          {loading ? (
-            <div className="lista-vazia">
-              <span>🌿</span>
-              <p>Carregando avaliações.</p>
-            </div>
-          ) : avaliacoesFiltradas.length === 0 ? (
-            <div className="lista-vazia">
-              <span>🌿</span>
-              <p>Nenhuma avaliação encontrada para este filtro.</p>
-            </div>
+          {avaliacoes.length === 0 ? (
+            <EmptyState
+              icon={<Star size={24} />}
+              title="Nenhuma avaliação recebida ainda"
+              description="Quando os doadores avaliarem suas coletas concluídas, as notas e comentários aparecerão aqui."
+            />
           ) : (
-            avaliacoesFiltradas.map((a) => <CardAvaliacao key={a.id} avaliacao={a} />)
+            <>
+              <ResumoEstrelas avaliacoes={avaliacoes} />
+              <FiltrosBotoes filtroAtivo={filtroAtivo} onFiltroChange={setFiltroAtivo} />
+
+              {avaliacoesFiltradas.length === 0 ? (
+                <EmptyState
+                  icon={<Filter size={24} />}
+                  title="Nenhuma avaliação encontrada para este filtro"
+                  description="Tente selecionar outra quantidade de estrelas ou visualizar todas as avaliações."
+                  action={
+                    <Button variant="secondary" onClick={() => setFiltroAtivo("Todas")}>
+                      Limpar filtro
+                    </Button>
+                  }
+                />
+              ) : (
+                <section className="ma-lista" aria-live="polite">
+                  {avaliacoesFiltradas.map((a) => (
+                    <CardAvaliacao key={a.id} avaliacao={a} />
+                  ))}
+                </section>
+              )}
+            </>
           )}
-        </section>
-      </main>
-    </div>
+        </div>
+      )}
+    </AppLayout>
   );
 }
