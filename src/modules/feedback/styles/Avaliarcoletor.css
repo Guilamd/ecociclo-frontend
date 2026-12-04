@@ -1,17 +1,17 @@
-.ac-container {
+.avc-container {
   max-width: 680px;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.ac-form {
+.avc-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.ac-card {
+.avc-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -19,13 +19,13 @@
   box-shadow: var(--shadow-sm);
 }
 
-.ac-coletor-card {
+.avc-coletor-card {
   display: flex;
   align-items: center;
   gap: var(--space-4);
 }
 
-.ac-coletor-avatar {
+.avc-coletor-avatar {
   width: 48px;
   height: 48px;
   border-radius: var(--radius-full);
@@ -37,21 +37,21 @@
   flex-shrink: 0;
 }
 
-.ac-coletor-info {
+.avc-coletor-info {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
 }
 
-.ac-coletor-subtitulo {
+.avc-coletor-subtitulo {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
   font-weight: 500;
 }
 
-.ac-coletor-nome {
+.avc-coletor-nome {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 700;
@@ -59,14 +59,14 @@
   line-height: 1.25;
 }
 
-.ac-coletor-meta {
+.avc-coletor-meta {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
   font-weight: 600;
 }
 
-.ac-erro {
+.avc-erro {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -79,11 +79,11 @@
   font-weight: 600;
 }
 
-.ac-erro svg {
+.avc-erro svg {
   flex-shrink: 0;
 }
 
-.ac-acoes {
+.avc-acoes {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -91,7 +91,7 @@
   padding-top: var(--space-2);
 }
 
-.ac-modal-sucesso {
+.avc-modal-sucesso {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -100,14 +100,14 @@
   padding: var(--space-2) 0;
 }
 
-.ac-modal-sucesso p {
+.avc-modal-sucesso p {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
   line-height: 1.5;
 }
 
-.ac-modal-sucesso__icone {
+.avc-modal-sucesso__icone {
   width: 56px;
   height: 56px;
   border-radius: var(--radius-full);
@@ -119,16 +119,16 @@
 }
 
 @media (max-width: 600px) {
-  .ac-card {
+  .avc-card {
     padding: var(--space-4);
   }
 
-  .ac-acoes {
+  .avc-acoes {
     flex-direction: column-reverse;
     align-items: stretch;
   }
 
-  .ac-acoes .btn {
+  .avc-acoes .btn {
     width: 100%;
     justify-content: center;
   }

@@ -71,7 +71,7 @@ export default function AvaliarColetor() {
         }
       />
 
-      <div className="ac-container">
+      <div className="avc-container">
         {!agendamentoId ? (
           <EmptyState
             icon={<ClipboardList size={24} />}
@@ -83,26 +83,26 @@ export default function AvaliarColetor() {
           />
         ) : (
           <>
-            <section className="ac-card ac-coletor-card" aria-label="Dados do coletor">
-              <div className="ac-coletor-avatar" aria-hidden="true">
+            <section className="avc-card avc-coletor-card" aria-label="Dados do coletor">
+              <div className="avc-coletor-avatar" aria-hidden="true">
                 <User size={22} />
               </div>
-              <div className="ac-coletor-info">
-                <p className="ac-coletor-subtitulo">Como foi sua experiência com</p>
-                <h2 className="ac-coletor-nome">{coletorNome}</h2>
-                <p className="ac-coletor-meta">{resumoAgendamento}</p>
+              <div className="avc-coletor-info">
+                <p className="avc-coletor-subtitulo">Como foi sua experiência com</p>
+                <h2 className="avc-coletor-nome">{coletorNome}</h2>
+                <p className="avc-coletor-meta">{resumoAgendamento}</p>
               </div>
             </section>
 
             {error && (
-              <div className="ac-erro" role="alert">
+              <div className="avc-erro" role="alert">
                 <AlertCircle size={18} aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
 
-            <form className="ac-form" onSubmit={handleSubmit} noValidate>
-              <div className="ac-card">
+            <form className="avc-form" onSubmit={handleSubmit} noValidate>
+              <div className="avc-card">
                 <FormField
                   label="Sua nota"
                   id="avaliacao-nota"
@@ -123,7 +123,7 @@ export default function AvaliarColetor() {
                 </FormField>
               </div>
 
-              <div className="ac-card">
+              <div className="avc-card">
                 <FormField
                   label="Comentário (opcional)"
                   id="avaliacao-comentario"
@@ -140,7 +140,7 @@ export default function AvaliarColetor() {
                 </FormField>
               </div>
 
-              <div className="ac-acoes">
+              <div className="avc-acoes">
                 <Button
                   variant="secondary"
                   onClick={handleBack}
@@ -171,8 +171,8 @@ export default function AvaliarColetor() {
           <Button onClick={handleGoToDoacoes}>Voltar ao histórico</Button>
         }
       >
-        <div className="ac-modal-sucesso">
-          <span className="ac-modal-sucesso__icone" aria-hidden="true">
+        <div className="avc-modal-sucesso">
+          <span className="avc-modal-sucesso__icone" aria-hidden="true">
             <CheckCircle2 size={28} />
           </span>
           <p>
