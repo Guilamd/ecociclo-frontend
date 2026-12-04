@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, ClipboardList, MoreHorizontal, Package, Phone, RefreshCw, Search, Star, Truck, X } from "lucide-react";
+import { ChevronRight, ClipboardList, MoreHorizontal, Package, Phone, RefreshCw, Route, Search, Star, Truck, X } from "lucide-react";
 import {
   AppLayout,
   Button,
@@ -188,6 +188,35 @@ export default function MinhasColetas() {
         title={detalhe?.doacao.nome}
         subtitle={detalhe && `${detalhe.data} às ${detalhe.horario}`}
         size="sm"
+        footer={
+          detalhe && (
+            <>
+              <Button variant="secondary" onClick={() => setDetalhe(null)}>
+                Fechar
+              </Button>
+              <Button
+                icon={<Route size={16} />}
+                onClick={() => {
+                  const rua =
+                    [detalhe.endereco.logradouro, detalhe.endereco.numero].filter(Boolean).join(", ") ||
+                    detalhe.endereco.completo;
+                  const bairro = [detalhe.endereco.bairro, detalhe.endereco.cidade].filter(Boolean).join(", ");
+                  navigate("/visualizar-rota", {
+                    state: {
+                      destino: { rua, bairro },
+                      contato: {
+                        nome: detalhe.doador?.nome || "Doador",
+                        telefone: detalhe.doador?.telefone || "",
+                      },
+                    },
+                  });
+                }}
+              >
+                Visualizar rota
+              </Button>
+            </>
+          )
+        }
       >
         {detalhe && (
           <dl className="hc-detalhe">

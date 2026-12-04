@@ -24,6 +24,7 @@ import GerenciarAssociacao from './modules/associacao/pages/GerenciarAssociacao.
 import ValidarColetores from "./modules/auth/pages/ValidarColetores.jsx";
 import ColetasDisponiveis from "./modules/collections/pages/ColetasDisponiveis.jsx";
 import AdminDashboard from './modules/dashboard/pages/AdminDashboard.jsx';
+import GuiaPratico from './modules/guia/pages/GuiaPratico.jsx';
 import { ProtectedRoute, PublicOnlyRoute } from './shared/components';
 
 function App() {
@@ -46,6 +47,10 @@ function App() {
           <Route path="/editar-perfil" element={<EditarPerfil />} />
           <Route path="/meus-enderecos" element={<MeusEnderecos />} />
           <Route path="/novo-endereco" element={<Navigate to="/meus-enderecos" replace />} />
+        </Route>
+
+        <Route element={<ProtectedRoute perfis={['DOADOR', 'COLETOR']} />}>
+          <Route path="/guia" element={<GuiaPratico />} />
         </Route>
 
         <Route element={<ProtectedRoute perfis={['DOADOR']} />}>

@@ -17,6 +17,7 @@
 
 .app-layout__content--full-width {
   max-width: none;
+  background: var(--color-bg);
 }
 
 @media (max-width: 1024px) {
