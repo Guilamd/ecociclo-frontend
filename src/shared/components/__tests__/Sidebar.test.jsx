@@ -37,7 +37,13 @@ describe('Sidebar', () => {
 
   it('menu do Administrador', () => {
     renderSidebar({ perfil: 'ADMINISTRADOR', rota: '/admin-dashboard' });
-    expect(nomesDoMenu()).toEqual(['Início', 'Recompensas', 'Associações', 'Perfil']);
+    expect(nomesDoMenu()).toEqual([
+      'Início',
+      'Recompensas',
+      'Associações',
+      'Validar coletores',
+      'Perfil',
+    ]);
   });
 
   it('destaca o item da rota atual', () => {

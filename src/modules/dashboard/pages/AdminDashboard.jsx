@@ -5,6 +5,7 @@ import {
   Gift,
   Package,
   Truck,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import {
@@ -62,6 +63,14 @@ export default function AdminDashboard() {
       title: 'Retiradas',
       description: 'Confirmar resgates',
       badge: totalRetiradasPendentes,
+    },
+    {
+      id: 'validar-coletores',
+      to: '/validar-coletores',
+      icon: <UserCheck size={18} />,
+      tone: 'green',
+      title: 'Validar coletores',
+      description: 'Aprovar ou recusar cadastros',
     },
   ];
 

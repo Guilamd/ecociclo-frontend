@@ -128,6 +128,7 @@ describe('GerenciarAssociacao (ref-gerenciar-associacoes)', () => {
       'Início',
       'Recompensas',
       'Associações',
+      'Validar coletores',
       'Perfil',
     ]);
     expect(within(nav).getByRole('link', { name: 'Associações' })).toHaveAttribute(
