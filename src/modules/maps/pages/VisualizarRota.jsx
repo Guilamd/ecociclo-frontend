@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AppLayout } from '../../../shared/components'
 import '../styles/visualizar-rota.css'
 
 const dadosRota = {
@@ -40,7 +41,7 @@ function VisualizarRota() {
     window.open(`https://www.google.com/maps/dir/?api=1&destination=${enderecoEncoded}`, '_blank')
   }
 
-  const PainelConteudo = () => (
+  const renderPainelConteudo = () => (
     <div className="rota-painel">
       <header className="rota-painel__header">
         <button className="rota-painel__btn-voltar" onClick={handleVoltar}>
@@ -153,46 +154,41 @@ function VisualizarRota() {
   )
 
   return (
-    <div className="rota-page">
-      {isDesktop && (
-        <aside className="rota-page__lateral">
-          <div className="rota-page__lateral-logo">
-            <div className="rota-page__lateral-logo-icone">
-              <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
-                <path d="M21 3C10 4 4 10 3 21c11-1 17-7 18-18z" />
-              </svg>
-            </div>
-            EcoCiclo
-          </div>
+    <AppLayout fullWidth>
+      <div className="rota-page">
+        <div className="rota-page__inner">
+          {isDesktop && (
+            <aside className="rota-page__lateral" aria-label="Informações da rota">
+              <div>
+                <p className="rota-page__lateral-tag">Coleta ativa</p>
+                <h2 className="rota-page__lateral-titulo">
+                  Resumo da<br />
+                  <span>rota</span>
+                </h2>
+                <p className="rota-page__lateral-desc">
+                  Siga a rota indicada para chegar ao ponto de coleta com segurança.
+                </p>
+              </div>
 
-          <div>
-            <p className="rota-page__lateral-tag">Coleta ativa</p>
-            <h2 className="rota-page__lateral-titulo">
-              Navegando até<br />
-              <span>o destino</span>
-            </h2>
-            <p className="rota-page__lateral-desc">
-              Siga a rota indicada para chegar ao ponto de coleta com segurança.
-            </p>
-          </div>
+              <div className="rota-page__lateral-stats">
+                <div>
+                  <div className="rota-page__lateral-stat-valor">{dadosRota.distancia}</div>
+                  <div className="rota-page__lateral-stat-label">Distância</div>
+                </div>
+                <div>
+                  <div className="rota-page__lateral-stat-valor">{dadosRota.tempo}</div>
+                  <div className="rota-page__lateral-stat-label">Tempo estimado</div>
+                </div>
+              </div>
+            </aside>
+          )}
 
-          <div className="rota-page__lateral-stats">
-            <div>
-              <div className="rota-page__lateral-stat-valor">{dadosRota.distancia}</div>
-              <div className="rota-page__lateral-stat-label">Distância</div>
-            </div>
-            <div>
-              <div className="rota-page__lateral-stat-valor">{dadosRota.tempo}</div>
-              <div className="rota-page__lateral-stat-label">Tempo est.</div>
-            </div>
-          </div>
-        </aside>
-      )}
-
-      <main className={`rota-page__content ${isDesktop ? 'rota-page__content--desktop' : 'rota-page__content--mobile'}`}>
-        <PainelConteudo />
-      </main>
-    </div>
+          <main className={`rota-page__content ${isDesktop ? 'rota-page__content--desktop' : 'rota-page__content--mobile'}`}>
+            {renderPainelConteudo()}
+          </main>
+        </div>
+      </div>
+    </AppLayout>
   )
 }
 

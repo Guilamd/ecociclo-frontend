@@ -1,12 +1,10 @@
 import { useAvaliarColetor } from "../hooks/useAvaliarColetor";
 import "../styles/Avaliarcoletor.css";
-import { Navigation } from "../../../shared/components/Navigation/Navigation";
+import { AppLayout } from "../../../shared/components";
 
 export default function AvaliarColetor() {
   const {
-    rating,
     setRating,
-    hovered,
     setHovered,
     comment,
     setComment,
@@ -23,9 +21,7 @@ export default function AvaliarColetor() {
   } = useAvaliarColetor();
 
   return (
-    <div className="app-container">
-      <Navigation />
-
+    <AppLayout fullWidth>
       <div className="avaliarcoletor-screen">
         <div className="avaliarcoletor-main">
           <div className="avaliarcoletor-header">
@@ -116,6 +112,6 @@ export default function AvaliarColetor() {
           </div>
         )}
       </div>
-    </div>
+    </AppLayout>
   );
 }

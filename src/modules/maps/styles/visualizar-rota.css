@@ -3,42 +3,34 @@
 ======================== */
 .rota-page {
   display: flex;
-  min-height: 100vh;
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
   background-color: #f4f6f8;
 }
 
+.rota-page__inner {
+  display: flex;
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  gap: 16px;
+}
+
 /* ========================
-   SIDEBAR DESKTOP
+   PAINEL INTERNO DA ROTA
 ======================== */
 .rota-page__lateral {
-  width: 280px;
-  min-width: 280px;
+  flex: 0 1 clamp(160px, 24vw, 280px);
+  min-width: 160px;
   background: linear-gradient(160deg, #166534 0%, #15803d 60%, #16a34a 100%);
   color: white;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 32px 28px;
-  gap: 32px;
-}
-
-.rota-page__lateral-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.rota-page__lateral-logo-icone {
-  width: 34px;
-  height: 34px;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 28px 24px;
+  gap: 24px;
+  border-radius: 16px;
 }
 
 .rota-page__lateral-tag {
@@ -94,6 +86,7 @@
 ======================== */
 .rota-page__content {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -104,8 +97,7 @@
 
 .rota-page__content--desktop {
   background: #f4f6f8;
-  padding: 32px;
-  align-items: center;
+  align-items: stretch;
   justify-content: flex-start;
 }
 
@@ -116,6 +108,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
   background: #ffffff;
   overflow: hidden;
 }
@@ -126,7 +119,7 @@
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  flex: unset;
+  flex: 1;
 }
 
 /* ========================
@@ -353,12 +346,13 @@
    RESPONSIVO MOBILE
 ======================== */
 @media (max-width: 767px) {
-  .rota-page {
+  .rota-page__inner {
     flex-direction: column;
+    gap: 0;
   }
 
   .rota-painel {
-    min-height: 100vh;
+    min-height: 0;
   }
 
   .rota-mapa {

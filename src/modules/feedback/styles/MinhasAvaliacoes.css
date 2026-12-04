@@ -27,8 +27,7 @@
 .minhas-avaliacoes {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  overflow: hidden;
+  min-height: calc(100dvh - var(--space-6) - var(--space-6));
   background-color: var(--eco-cinza-bg);
   font-family: "Nunito", "Segoe UI", sans-serif;
   color: var(--eco-preto);
@@ -40,12 +39,12 @@
    ========================================= */
 .avaliacoes-conteudo {
   flex: 1;
-  overflow-y: auto;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  padding: 0 16px 32px;
+  padding: 0 0 32px;
   width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
 }
 
@@ -390,21 +389,11 @@
    DESKTOP (≥ 768px)
    ========================================= */
 @media (min-width: 768px) {
-  .minhas-avaliacoes {
-    flex-direction: row;
-    height: 100vh;
-    overflow: hidden;
-  }
-
   .avaliacoes-conteudo {
-    display: flex !important;
-    margin-left: 100px;
+    display: flex;
     flex-direction: column;
     flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 2rem 1.5rem;
-    min-height: 0;
+    padding: 2rem 0;
     box-sizing: border-box;
   }
 
@@ -423,5 +412,17 @@
 
   .resumo__barras {
     flex: 1;
+  }
+}
+
+@media (max-width: 1024px) {
+  .minhas-avaliacoes {
+    min-height: calc(100dvh - var(--space-5) - var(--space-5));
+  }
+}
+
+@media (max-width: 768px) {
+  .minhas-avaliacoes {
+    min-height: calc(100dvh - var(--space-4) - var(--space-4));
   }
 }

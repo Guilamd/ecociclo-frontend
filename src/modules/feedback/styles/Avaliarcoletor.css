@@ -12,9 +12,8 @@
 .avaliarcoletor-screen {
   display: flex;
   flex-direction: column;
-  flex: 1;
   width: 100%;
-  min-height: 100svh;
+  min-height: calc(100dvh - var(--space-6) - var(--space-6));
   background-color: #f2f2f2;
   font-family: var(--fonte);
   box-sizing: border-box;
@@ -25,6 +24,8 @@
   flex-direction: column;
   flex: 1;
   width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
 }
 
 .avaliarcoletor-header {
@@ -259,6 +260,7 @@
 @media (min-width: 768px) and (max-width: 1023px) {
   .avaliarcoletor-screen {
     align-items: center;
+    min-height: calc(100dvh - var(--space-5) - var(--space-5));
     background-color: #e8e8e8;
   }
 
@@ -372,5 +374,17 @@
     max-width: 100%;
     font-size: 16px;
     padding: 17px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .avaliarcoletor-screen {
+    min-height: calc(100dvh - var(--space-5) - var(--space-5));
+  }
+}
+
+@media (max-width: 768px) {
+  .avaliarcoletor-screen {
+    min-height: calc(100dvh - var(--space-4) - var(--space-4));
   }
 }
