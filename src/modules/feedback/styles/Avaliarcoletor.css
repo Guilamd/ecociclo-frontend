@@ -1,4 +1,11 @@
+.avc-page-content {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
 .avc-container {
+  width: 100%;
   max-width: 680px;
   display: flex;
   flex-direction: column;

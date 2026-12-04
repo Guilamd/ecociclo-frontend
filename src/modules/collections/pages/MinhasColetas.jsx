@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, ClipboardList, MoreHorizontal, Navigation, Package, Phone, RefreshCw, Search, Star, Truck, X } from "lucide-react";
+import { ChevronRight, ClipboardList, MoreHorizontal, Package, Phone, RefreshCw, Route, Search, Star, Truck, X } from "lucide-react";
 import {
   AppLayout,
   Button,
@@ -195,7 +195,7 @@ export default function MinhasColetas() {
                 Fechar
               </Button>
               <Button
-                icon={<Navigation size={16} />}
+                icon={<Route size={16} />}
                 onClick={() => {
                   const rua =
                     [detalhe.endereco.logradouro, detalhe.endereco.numero].filter(Boolean).join(", ") ||

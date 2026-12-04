@@ -1,3 +1,9 @@
+.vr-page-content {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
 .vr-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -44,9 +50,6 @@
   margin: 0;
 }
 
-/* ========================
-   MAPA DE NAVEGAÇÃO
-======================== */
 .vr-mapa-card {
   display: flex;
   flex-direction: column;
@@ -81,7 +84,7 @@
 
 .vr-mapa {
   position: relative;
-  height: 260px;
+  height: 220px;
   background: var(--color-neutral-soft);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -174,18 +177,12 @@
   background: var(--color-primary);
 }
 
-/* ========================
-   MÉTRICAS
-======================== */
 .vr-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
-/* ========================
-   CARDS LATERAIS
-======================== */
 .vr-destino {
   margin-bottom: var(--space-4);
 }
@@ -243,16 +240,13 @@
   justify-content: center;
 }
 
-/* ========================
-   RESPONSIVIDADE
-======================== */
 @media (max-width: 900px) {
   .vr-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .vr-stats {
     grid-template-columns: 1fr;
   }

@@ -1,3 +1,9 @@
+.ma-page-content {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
 .ma-conteudo {
   display: flex;
   flex-direction: column;

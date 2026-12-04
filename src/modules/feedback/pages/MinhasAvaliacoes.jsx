@@ -36,92 +36,94 @@ export default function MinhasAvaliacoes() {
   } = useMinhasAvaliacoes();
 
   return (
-    <AppLayout>
-      <PageHeader
-        eyebrow="Perfil / Avaliações"
-        title="Minhas avaliações"
-        subtitle="Acompanhe a média das suas notas e os comentários deixados pelos doadores."
-        actions={
-          <>
-            <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
-              Atualizar
-            </Button>
-            <Button variant="secondary" icon={<ArrowLeft size={16} />} onClick={() => navigate("/perfil")}>
-              Voltar ao perfil
-            </Button>
-          </>
-        }
-      />
-
-      {loading ? (
-        <Loading what="avaliações" />
-      ) : error ? (
-        <EmptyState
-          icon={<AlertCircle size={24} />}
-          title="Não foi possível carregar as avaliações"
-          description={error}
-          action={
-            <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
-              Tentar novamente
-            </Button>
+    <AppLayout fullWidth>
+      <div className="ma-page-content">
+        <PageHeader
+          eyebrow="Perfil / Avaliações"
+          title="Minhas avaliações"
+          subtitle="Acompanhe a média das suas notas e os comentários deixados pelos doadores."
+          actions={
+            <>
+              <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+                Atualizar
+              </Button>
+              <Button variant="secondary" icon={<ArrowLeft size={16} />} onClick={() => navigate("/perfil")}>
+                Voltar ao perfil
+              </Button>
+            </>
           }
         />
-      ) : (
-        <div className="ma-conteudo">
-          <section className="ma-stats" aria-label="Resumo das avaliações">
-            <StatCard
-              icon={<Award size={20} />}
-              value={resumo.total}
-              label="Avaliações recebidas"
-              tone="green"
-            />
-            <StatCard
-              icon={<Star size={20} />}
-              value={resumo.total > 0 ? resumo.media.toFixed(1) : "—"}
-              label="Nota média"
-              tone="yellow"
-            />
-            <StatCard
-              icon={<MessageSquare size={20} />}
-              value={resumo.comentarios}
-              label="Com comentário"
-              tone="blue"
-            />
-          </section>
 
-          {avaliacoes.length === 0 ? (
-            <EmptyState
-              icon={<Star size={24} />}
-              title="Nenhuma avaliação recebida ainda"
-              description="Quando os doadores avaliarem suas coletas concluídas, as notas e comentários aparecerão aqui."
-            />
-          ) : (
-            <>
-              <ResumoEstrelas avaliacoes={avaliacoes} />
-              <FiltrosBotoes filtroAtivo={filtroAtivo} onFiltroChange={setFiltroAtivo} />
+        {loading ? (
+          <Loading what="avaliações" />
+        ) : error ? (
+          <EmptyState
+            icon={<AlertCircle size={24} />}
+            title="Não foi possível carregar as avaliações"
+            description={error}
+            action={
+              <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+                Tentar novamente
+              </Button>
+            }
+          />
+        ) : (
+          <div className="ma-conteudo">
+            <section className="ma-stats" aria-label="Resumo das avaliações">
+              <StatCard
+                icon={<Award size={20} />}
+                value={resumo.total}
+                label="Avaliações recebidas"
+                tone="green"
+              />
+              <StatCard
+                icon={<Star size={20} />}
+                value={resumo.total > 0 ? resumo.media.toFixed(1) : "—"}
+                label="Nota média"
+                tone="yellow"
+              />
+              <StatCard
+                icon={<MessageSquare size={20} />}
+                value={resumo.comentarios}
+                label="Com comentário"
+                tone="blue"
+              />
+            </section>
 
-              {avaliacoesFiltradas.length === 0 ? (
-                <EmptyState
-                  icon={<Filter size={24} />}
-                  title="Nenhuma avaliação encontrada para este filtro"
-                  description="Tente selecionar outra quantidade de estrelas ou visualizar todas as avaliações."
-                  action={
-                    <Button variant="secondary" onClick={() => setFiltroAtivo("Todas")}>
-                      Limpar filtro
-                    </Button>
-                  }
-                />
-              ) : (
-                <section className="ma-lista" aria-live="polite">
-                  {avaliacoesFiltradas.map((a) => (
-                    <CardAvaliacao key={a.id} avaliacao={a} />
-                  ))}
-                </section>
-              )}
-            </>
-          )}
-        </div>
-      )}
+            {avaliacoes.length === 0 ? (
+              <EmptyState
+                icon={<Star size={24} />}
+                title="Nenhuma avaliação recebida ainda"
+                description="Quando os doadores avaliarem suas coletas concluídas, as notas e comentários aparecerão aqui."
+              />
+            ) : (
+              <>
+                <ResumoEstrelas avaliacoes={avaliacoes} />
+                <FiltrosBotoes filtroAtivo={filtroAtivo} onFiltroChange={setFiltroAtivo} />
+
+                {avaliacoesFiltradas.length === 0 ? (
+                  <EmptyState
+                    icon={<Filter size={24} />}
+                    title="Nenhuma avaliação encontrada para este filtro"
+                    description="Tente selecionar outra quantidade de estrelas ou visualizar todas as avaliações."
+                    action={
+                      <Button variant="secondary" onClick={() => setFiltroAtivo("Todas")}>
+                        Limpar filtro
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <section className="ma-lista" aria-live="polite">
+                    {avaliacoesFiltradas.map((a) => (
+                      <CardAvaliacao key={a.id} avaliacao={a} />
+                    ))}
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </AppLayout>
   );
 }
