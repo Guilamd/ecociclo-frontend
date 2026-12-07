@@ -7,23 +7,27 @@ export function useRecuperarSenha() {
 
   function validarEmail(valor) {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!valor) return "O e-mail é obrigatório.";
-    if (!regex.test(valor)) return "Digite um e-mail válido (ex: nome@email.com).";
+    if (!valor.trim()) return "O e-mail é obrigatório.";
+    if (!regex.test(valor.trim())) return "Digite um e-mail válido (ex: nome@email.com).";
     return "";
   }
 
+  // Revalida só se já houver erro, para o aviso sumir enquanto a pessoa corrige.
   function handleChange(e) {
     const valor = e.target.value;
     setEmail(valor);
-    setEmailErro(validarEmail(valor));
+    if (emailErro) setEmailErro(validarEmail(valor));
   }
 
-  function handleSubmit() {
+  function handleBlur() {
+    if (email) setEmailErro(validarEmail(email));
+  }
+
+  function handleSubmit(e) {
+    e?.preventDefault();
     const erro = validarEmail(email);
-    if (erro) {
-      setEmailErro(erro);
-      return;
-    }
+    setEmailErro(erro);
+    if (erro) return;
     setEnviado(true);
     // Aqui será feita a chamada à API quando o back-end estiver pronto
   }
@@ -39,6 +43,7 @@ export function useRecuperarSenha() {
     emailErro,
     enviado,
     handleChange,
+    handleBlur,
     handleSubmit,
     handleReenviar,
   };
