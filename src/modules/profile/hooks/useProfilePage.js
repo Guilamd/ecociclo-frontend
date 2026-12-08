@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { api } from '../../../shared/services/api';
-import { listarAvaliacoes } from '../../feedback/services/avaliacaoService';
 
 const STORAGE_NOTIFICACOES_KEY = 'ecoCicloNotificacoes';
 
@@ -127,39 +126,6 @@ function montarUsuarioNormalizado(dados, extras = {}) {
   };
 }
 
-async function contarColetasConcluidas(coletorId) {
-  const rotas = [
-    `/api/agendamentos/coletor/${coletorId}`,
-    `/api/agendamentos?coletorId=${coletorId}`,
-  ];
-
-  for (const rota of rotas) {
-    try {
-      const response = await api.get(rota);
-      const dados = Array.isArray(response.data) ? response.data : [];
-      return dados.filter(
-        (item) =>
-          String(item?.coletorId ?? item?.coletor?.id ?? '') === String(coletorId) &&
-          String(item?.status || '').toUpperCase() === 'CONCLUIDO'
-      ).length;
-    } catch {
-      // Tenta a rota seguinte caso a anterior não esteja disponível.
-    }
-  }
-
-  try {
-    const response = await api.get('/api/agendamentos');
-    const dados = Array.isArray(response.data) ? response.data : [];
-    return dados.filter(
-      (item) =>
-        String(item?.coletorId ?? item?.coletor?.id ?? '') === String(coletorId) &&
-        String(item?.status || '').toUpperCase() === 'CONCLUIDO'
-    ).length;
-  } catch {
-    return null;
-  }
-}
-
 export function useProfilePage() {
   const { user } = useAuth();
 
@@ -213,42 +179,13 @@ export function useProfilePage() {
 
         const perfilCodigo = normalizarPerfil(dadosBase.perfil);
 
-        if (perfilCodigo === 'COLETOR' && dadosBase.id) {
-          const [avaliacoes, totalColetas] = await Promise.all([
-            listarAvaliacoes().catch(() => []),
-            contarColetasConcluidas(dadosBase.id),
-          ]);
-          if (!ativo) return;
-
-          const filtradas = (Array.isArray(avaliacoes) ? avaliacoes : []).filter(
-            (avaliacao) =>
-              String(avaliacao?.coletorId ?? avaliacao?.agendamento?.coletorId ?? '') ===
-              String(dadosBase.id)
-          );
-
-          const totalAvaliacoes = filtradas.length;
-          const media =
-            totalAvaliacoes > 0
-              ? filtradas.reduce((acc, item) => acc + Number(item.nota || 0), 0) / totalAvaliacoes
-              : 0;
-
-          const maisRecente =
-            filtradas
-              .slice()
-              .sort((a, b) => new Date(b.data || 0) - new Date(a.data || 0))[0] || null;
-
+        if (perfilCodigo === 'COLETOR') {
           setUsuario(
             montarUsuarioNormalizado(dadosBase, {
-              avaliacao: Number(media.toFixed(1)),
-              totalAvaliacoes,
-              coletas: totalColetas ?? Number(dadosBase.coletas || 0),
-              ultimaAvaliacao: maisRecente
-                ? {
-                    comentario: maisRecente.comentario || '',
-                    nota: Number(maisRecente.nota || 0),
-                    data: maisRecente.data || '',
-                  }
-                : null,
+              avaliacao: Number(Number(dadosBase.avaliacaoMedia || 0).toFixed(1)),
+              totalAvaliacoes: Number(dadosBase.totalAvaliacoes || 0),
+              coletas: Number(dadosBase.totalColetasConcluidas || 0),
+              ultimaAvaliacao: null,
             })
           );
           return;

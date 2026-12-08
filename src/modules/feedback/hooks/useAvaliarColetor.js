@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { criarAvaliacao } from "../services/avaliacaoService";
+import { useAuth } from "../../../context/AuthContext";
+import { atualizarAgendamento } from "../../collections/services/agendamentosDoDoador";
 
 const TERMOS_TECNICOS_ERRO = /sql|constraint|exception|hibernate|stack|jpa/i;
 
@@ -29,6 +31,7 @@ export function traduzirErroAvaliacao(erro) {
 
 export function useAvaliarColetor() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const agendamentoId = searchParams.get("agendamentoId") || "";
   const coletorId = searchParams.get("coletorId") || "";
@@ -82,9 +85,13 @@ export function useAvaliarColetor() {
         comentario: comment.trim(),
         agendamentoId,
       });
+      atualizarAgendamento(user?.id, agendamentoId, { avaliado: true });
       setSubmitted(true);
       toast.success("Avaliação enviada com sucesso!");
     } catch (erro) {
+      if (erro?.response?.status === 409) {
+        atualizarAgendamento(user?.id, agendamentoId, { avaliado: true });
+      }
       setError(traduzirErroAvaliacao(erro));
     } finally {
       setLoading(false);

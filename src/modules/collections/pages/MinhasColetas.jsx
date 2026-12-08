@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, ClipboardList, MoreHorizontal, Package, Phone, RefreshCw, Route, Search, Star, Truck, X } from "lucide-react";
+import { CheckCircle2, ChevronRight, ClipboardList, MoreHorizontal, Package, Phone, RefreshCw, Route, Search, Star, Truck, X } from "lucide-react";
 import {
   AppLayout,
   Button,
@@ -16,7 +16,7 @@ import {
   StatusBadge,
 } from "../../../shared/components";
 import { useHistoricoColetor } from "../hooks/useHistoricoColetor";
-import { FILTROS_PERIODO, FILTROS_STATUS, podeCancelar } from "../utils/historico";
+import { FILTROS_PERIODO, FILTROS_STATUS } from "../utils/historico";
 import "../styles/MinhasColetas.css";
 
 const formatarPeso = (peso) =>
@@ -25,7 +25,7 @@ const formatarPeso = (peso) =>
 export default function MinhasColetas() {
   const navigate = useNavigate();
   const [detalhe, setDetalhe] = useState(null);
-  const [paraCancelar, setParaCancelar] = useState(null);
+  const [paraConcluir, setParaConcluir] = useState(null);
   const {
     coletas,
     coletasFiltradas,
@@ -36,15 +36,15 @@ export default function MinhasColetas() {
     carregando,
     erro,
     acaoEmAndamentoId,
-    cancelar,
+    concluir,
     recarregar,
   } = useHistoricoColetor();
 
   const alterarFiltro = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }));
   const verDisponiveis = () => navigate("/coletas-disponiveis");
 
-  const confirmarCancelamento = async () => {
-    if (await cancelar(paraCancelar.id)) setParaCancelar(null);
+  const confirmarConclusao = async () => {
+    if (await concluir(paraConcluir.id)) setParaConcluir(null);
   };
 
   const colunas = [
@@ -84,13 +84,13 @@ export default function MinhasColetas() {
       header: "Ações",
       render: (c) => (
         <Button
-          variant="ghost"
-          className="hc-cancelar"
-          icon={<X size={16} />}
-          disabled={!podeCancelar(c.status)}
-          onClick={() => setParaCancelar(c)}
+          variant="secondary"
+          className="hc-concluir"
+          icon={<CheckCircle2 size={16} />}
+          disabled={c.status !== "CONFIRMADO"}
+          onClick={() => setParaConcluir(c)}
         >
-          Cancelar
+          Concluir
         </Button>
       ),
     },
@@ -254,18 +254,19 @@ export default function MinhasColetas() {
       </Modal>
 
       <ConfirmDialog
-        open={!!paraCancelar}
-        title="Cancelar coleta"
+        open={!!paraConcluir}
+        title="Concluir coleta"
         message={
           <>
-            Tem certeza que deseja cancelar a coleta de <strong>{paraCancelar?.doacao.nome}</strong> do dia{" "}
-            {paraCancelar?.data}? Ela também será cancelada para o doador.
+            Confirme só se você já retirou <strong>{paraConcluir?.doacao.nome}</strong>. Os pontos serão creditados
+            ao doador.
           </>
         }
-        confirmLabel="Sim, cancelar"
-        loading={acaoEmAndamentoId === paraCancelar?.id}
-        onConfirm={confirmarCancelamento}
-        onCancel={() => setParaCancelar(null)}
+        confirmLabel="Sim, concluir"
+        confirmVariant="primary"
+        loading={acaoEmAndamentoId === paraConcluir?.id}
+        onConfirm={confirmarConclusao}
+        onCancel={() => setParaConcluir(null)}
       />
     </AppLayout>
   );

@@ -9,11 +9,9 @@ import {
   Map as MapIcon,
   MapPin,
   Milk,
-  Phone,
   RefreshCw,
   Recycle,
   Search,
-  User,
   Weight,
   Wine,
   X,
@@ -83,10 +81,6 @@ function CardColeta({ coleta, ocupado, onDetalhes, onRecusar, onAceitar }) {
           <Weight size={14} aria-hidden="true" />
           Peso estimado: {formatarPeso(coleta.doacao.peso)}
         </li>
-        <li>
-          <User size={14} aria-hidden="true" />
-          Doador: {coleta.doador?.nome || "Não informado"}
-        </li>
       </ul>
 
       <footer className="cd-card__acoes">
@@ -129,10 +123,11 @@ export default function ColetasDisponiveis() {
     if (await aceitar(coleta.id)) setDetalhe(null);
   };
 
-  const confirmarRecusa = () => {
-    recusar(paraRecusar.id);
-    setParaRecusar(null);
-    setDetalhe(null);
+  const confirmarRecusa = async () => {
+    if (await recusar(paraRecusar.id)) {
+      setParaRecusar(null);
+      setDetalhe(null);
+    }
   };
 
   let conteudo;
@@ -263,17 +258,6 @@ export default function ColetasDisponiveis() {
               <dt>Peso estimado</dt>
               <dd>{formatarPeso(detalhe.doacao.peso)}</dd>
             </div>
-            <div>
-              <dt>Doador</dt>
-              <dd>
-                {detalhe.doador?.nome || "Não informado"}
-                {detalhe.doador?.telefone && (
-                  <span className="cd-detalhe__telefone">
-                    <Phone size={14} aria-hidden="true" /> {detalhe.doador.telefone}
-                  </span>
-                )}
-              </dd>
-            </div>
             {detalhe.observacoes && (
               <div>
                 <dt>Observações</dt>
@@ -297,6 +281,7 @@ export default function ColetasDisponiveis() {
           </>
         }
         confirmLabel="Sim, recusar"
+        loading={acaoEmAndamentoId === paraRecusar?.id}
         onConfirm={confirmarRecusa}
         onCancel={() => setParaRecusar(null)}
       />

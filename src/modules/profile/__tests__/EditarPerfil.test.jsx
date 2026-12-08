@@ -61,6 +61,7 @@ function renderEditarPerfil(user = usuarioBase) {
 
 describe('EditarPerfil (ref-perfil-e-editar)', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.clearAllMocks();
     mockRefreshUser.mockResolvedValue(usuarioBase);
   });
@@ -173,14 +174,13 @@ describe('EditarPerfil (ref-perfil-e-editar)', () => {
 
   it('bloqueia exclusão de conta quando existem coletas agendadas pendentes', async () => {
     const user = userEvent.setup();
+    localStorage.setItem(
+      'ecoCicloAgendamentos:user-1',
+      JSON.stringify([{ id: 'ag-1', doadorId: 'user-1', status: 'PENDENTE' }])
+    );
     api.get.mockImplementation((url) => {
       if (url === '/api/usuarios/me') {
         return Promise.resolve({ data: usuarioBase });
-      }
-      if (url === '/api/agendamentos') {
-        return Promise.resolve({
-          data: [{ id: 'ag-1', doadorId: 'user-1', status: 'PENDENTE' }],
-        });
       }
       return Promise.resolve({ data: [] });
     });

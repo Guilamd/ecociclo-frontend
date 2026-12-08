@@ -24,7 +24,7 @@ const minhas = [
 const respostas = {
   '/api/agendamentos/coletor/c1': minhas,
   '/api/agendamentos/pendentes': [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }],
-  '/api/avaliacoes': [{ coletorId: 'c1', nota: 5 }],
+  '/api/usuarios/me': { id: 'c1', avaliacaoMedia: 5, totalAvaliacoes: 1 },
 };
 
 const wrapper = ({ children }) => (
@@ -41,7 +41,6 @@ async function renderizar() {
 describe('useColetorDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
     api.get.mockImplementation(async (url) => ({ data: respostas[url] }));
   });
 
@@ -62,9 +61,13 @@ describe('useColetorDashboard', () => {
     expect(result.current.total).toBe(7);
   });
 
-  it('conta as disponíveis sem as que o coletor recusou', async () => {
-    localStorage.setItem('ecoCicloRecusadas:c1', JSON.stringify(['p2']));
+  it('conta as coletas disponíveis que o back devolve', async () => {
     const { result } = await renderizar();
-    await waitFor(() => expect(result.current.disponiveis).toBe(2));
+    await waitFor(() => expect(result.current.disponiveis).toBe(3));
+  });
+
+  it('usa a avaliação do /me', async () => {
+    const { result } = await renderizar();
+    expect(result.current.avaliacao).toBe(5);
   });
 });

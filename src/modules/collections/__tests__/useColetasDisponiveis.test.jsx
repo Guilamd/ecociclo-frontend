@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import { AuthContext } from '../../../context/AuthContext';
 import { api } from '../../../shared/services/api';
 import { useColetasDisponiveis } from '../hooks/useColetasDisponiveis';
@@ -16,16 +17,19 @@ vi.mock('react-hot-toast', () => {
 });
 
 const pendentes = [
-  { id: 'a1', doadorId: 'd1', enderecoId: 'e2', dataColeta: '2026-12-10T09:00:00', doacao: { nome: 'Vidro', peso: 3 } },
-  { id: 'a2', doadorId: 'd1', enderecoId: 'e1', dataColeta: '2026-12-05T09:00:00', doacao: { nome: 'Papel', peso: 2 } },
+  {
+    id: 'a1',
+    dataColeta: '2026-12-10T09:00:00',
+    doacao: { nome: 'Vidro', peso: 3 },
+    endereco: { logradouro: 'Rua B', numero: '10', bairro: 'Alto', cidade: 'Irecê', estado: 'BA' },
+  },
+  {
+    id: 'a2',
+    dataColeta: '2026-12-05T09:00:00',
+    doacao: { nome: 'Papel', peso: 2 },
+    endereco: { logradouro: 'Rua A', bairro: 'Centro', cidade: 'Irecê', estado: 'BA' },
+  },
 ];
-
-const respostas = {
-  '/api/agendamentos/pendentes': pendentes,
-  '/api/usuarios/d1': { id: 'd1', nome: 'Maria', endereco: { logradouro: 'Endereço principal' } },
-  '/api/enderecos/e1': { logradouro: 'Rua A', bairro: 'Centro', cidade: 'Irecê', estado: 'BA' },
-  '/api/enderecos/e2': { logradouro: 'Rua B', bairro: 'Alto', cidade: 'Irecê', estado: 'BA' },
-};
 
 const wrapper = ({ children }) => (
   <AuthContext.Provider value={{ user: { id: 'c1' } }}>{children}</AuthContext.Provider>
@@ -40,15 +44,14 @@ async function renderizar() {
 describe('useColetasDisponiveis', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
-    api.get.mockImplementation(async (url) => ({ data: respostas[url] }));
+    api.get.mockResolvedValue({ data: pendentes });
   });
 
-  it('usa o endereço do agendamento, não o endereço principal do doador', async () => {
+  it('usa o endereço que vem dentro do agendamento', async () => {
     const { result } = await renderizar();
     const vidro = result.current.coletas.find((c) => c.id === 'a1');
-    expect(vidro.endereco.logradouro).toBe('Rua B');
-    expect(vidro.doador.nome).toBe('Maria');
+    expect(vidro.endereco.completo).toBe('Rua B, 10 - Alto - Irecê/BA');
+    expect(api.get).toHaveBeenCalledTimes(1);
   });
 
   it('ordena pela coleta mais próxima', async () => {
@@ -67,18 +70,28 @@ describe('useColetasDisponiveis', () => {
     expect(api.put).toHaveBeenCalledWith('/api/agendamentos/a1/aceitar', { coletorId: 'c1' });
   });
 
-  it('recusar esconde a coleta e lembra depois de recarregar a tela', async () => {
-    const { result, unmount } = await renderizar();
+  it('recusa pela API e recarrega a lista', async () => {
+    api.put.mockResolvedValue({});
+    const { result } = await renderizar();
 
-    act(() => {
-      result.current.recusar('a1');
+    let ok;
+    await act(async () => {
+      ok = await result.current.recusar('a1');
     });
 
-    expect(result.current.coletas.map((c) => c.id)).toEqual(['a2']);
-    expect(api.put).not.toHaveBeenCalled();
+    expect(ok).toBe(true);
+    expect(api.put).toHaveBeenCalledWith('/api/agendamentos/a1/recusar', { coletorId: 'c1' });
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
 
-    unmount();
-    const { result: novo } = await renderizar();
-    expect(novo.current.coletas.map((c) => c.id)).toEqual(['a2']);
+  it('mostra a mensagem do back quando a ação falha', async () => {
+    api.put.mockRejectedValue({ response: { data: { message: 'Só é possível recusar agendamentos pendentes' } } });
+    const { result } = await renderizar();
+
+    await act(async () => {
+      await result.current.recusar('a1');
+    });
+
+    expect(toast.error).toHaveBeenCalledWith('Só é possível recusar agendamentos pendentes');
   });
 });

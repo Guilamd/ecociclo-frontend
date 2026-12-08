@@ -8,7 +8,6 @@ import {
   DataTable,
   EmptyState,
   Input,
-  Loading,
   PageHeader,
   Select,
   StatCard,
@@ -27,8 +26,6 @@ export default function Historico() {
     contagens,
     filtros,
     setFiltros,
-    carregando,
-    erro,
     acaoEmAndamentoId,
     cancelar,
     recarregar,
@@ -62,7 +59,6 @@ export default function Historico() {
         </div>
       ),
     },
-    { key: "pontos", header: "Pontos", render: (c) => (c.pontosGerados > 0 ? `+${c.pontosGerados}` : "—") },
     { key: "status", header: "Status", render: (c) => <StatusBadge status={c.status} /> },
     {
       key: "acoes",
@@ -80,7 +76,7 @@ export default function Historico() {
             variant="ghost"
             className="hist-cancelar"
             icon={<X size={16} />}
-            disabled={!podeCancelar(c.status)}
+            disabled={!podeCancelar(c.status) || c.jaAvaliado}
             onClick={() => setParaCancelar(c)}
           >
             Cancelar
@@ -97,18 +93,7 @@ export default function Historico() {
   );
 
   let conteudo;
-  if (carregando) {
-    conteudo = <Loading what="histórico" />;
-  } else if (erro) {
-    conteudo = (
-      <EmptyState
-        icon={<ClipboardList size={24} />}
-        title="Não foi possível carregar o histórico"
-        description={erro}
-        action={<Button variant="secondary" onClick={recarregar}>Tentar novamente</Button>}
-      />
-    );
-  } else if (coletas.length === 0) {
+  if (coletas.length === 0) {
     conteudo = (
       <EmptyState
         icon={<Package size={24} />}
@@ -138,7 +123,7 @@ export default function Historico() {
       <PageHeader
         eyebrow="Coletas"
         title="Histórico de coletas"
-        subtitle="Acompanhe suas coletas agendadas, concluídas e canceladas."
+        subtitle="Acompanhe as coletas que você agendou neste navegador."
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>

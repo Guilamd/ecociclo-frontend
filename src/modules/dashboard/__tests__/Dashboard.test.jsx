@@ -24,6 +24,12 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+let agendamentosLocais = [];
+
+vi.mock('../../collections/services/agendamentosDoDoador', () => ({
+  listarDoDoador: () => agendamentosLocais,
+}));
+
 vi.mock('../../../shared/services/api', () => ({
   api: {
     get: vi.fn(),
@@ -48,6 +54,7 @@ function renderDashboard(user = usuarioMock) {
 
 describe('Dashboard do Doador (TASK-07)', () => {
   beforeEach(() => {
+    agendamentosLocais = [];
     vi.clearAllMocks();
   });
 
@@ -65,14 +72,12 @@ describe('Dashboard do Doador (TASK-07)', () => {
   it('renderiza estado vazio com 3 StatCards zerados e EmptyState com botão "Agendar coleta"', async () => {
     const user = userEvent.setup();
 
+    agendamentosLocais = [];
     api.get.mockImplementation((url) => {
       if (url === '/api/usuarios/me') {
         return Promise.resolve({
           data: { id: 'doador-1', nome: 'Laura Mozine', pontuacao: 0 },
         });
-      }
-      if (url === '/api/agendamentos') {
-        return Promise.resolve({ data: [] });
       }
       return Promise.resolve({ data: null });
     });
@@ -96,64 +101,52 @@ describe('Dashboard do Doador (TASK-07)', () => {
   });
 
   it('calcula os 3 StatCards e renderiza DataTable com Material, Data, Pontos e StatusBadge', async () => {
+    agendamentosLocais = [
+      {
+        id: 'ag-1',
+        doadorId: 'doador-1',
+        dataColeta: '2026-11-12T10:00:00',
+        status: 'CONFIRMADO',
+        pontosGerados: null,
+        doacao: { nome: 'Plástico e papel' },
+      },
+      {
+        id: 'ag-2',
+        doadorId: 'doador-1',
+        dataColeta: '2026-11-03T14:00:00',
+        status: 'CONCLUIDO',
+        pontosGerados: 120,
+        doacao: { nome: 'Eletrônicos' },
+      },
+      {
+        id: 'ag-3',
+        doadorId: 'doador-1',
+        dataColeta: '2026-10-21T09:00:00',
+        status: 'CANCELADO',
+        pontosGerados: null,
+        doacao: { nome: 'Vidro' },
+      },
+      {
+        id: 'ag-4',
+        doadorId: 'doador-1',
+        dataColeta: '2026-10-05T15:00:00',
+        status: 'CONCLUIDO',
+        pontosGerados: 80,
+        doacao: { nome: 'Óleo de cozinha' },
+      },
+      {
+        id: 'ag-5',
+        doadorId: 'doador-1',
+        dataColeta: '2026-11-18T11:00:00',
+        status: 'PENDENTE',
+        pontosGerados: null,
+        doacao: { nome: 'Metal' },
+      },
+    ];
     api.get.mockImplementation((url) => {
       if (url === '/api/usuarios/me') {
         return Promise.resolve({
           data: { id: 'doador-1', nome: 'Laura Mozine', pontuacao: 200 },
-        });
-      }
-      if (url === '/api/agendamentos') {
-        return Promise.resolve({
-          data: [
-            {
-              id: 'ag-1',
-              doadorId: 'doador-1',
-              dataColeta: '2026-11-12T10:00:00',
-              status: 'CONFIRMADO',
-              pontosGerados: null,
-              doacao: { nome: 'Plástico e papel' },
-            },
-            {
-              id: 'ag-2',
-              doadorId: 'doador-1',
-              dataColeta: '2026-11-03T14:00:00',
-              status: 'CONCLUIDO',
-              pontosGerados: 120,
-              doacao: { nome: 'Eletrônicos' },
-            },
-            {
-              id: 'ag-3',
-              doadorId: 'doador-1',
-              dataColeta: '2026-10-21T09:00:00',
-              status: 'CANCELADO',
-              pontosGerados: null,
-              doacao: { nome: 'Vidro' },
-            },
-            {
-              id: 'ag-4',
-              doadorId: 'doador-1',
-              dataColeta: '2026-10-05T15:00:00',
-              status: 'CONCLUIDO',
-              pontosGerados: 80,
-              doacao: { nome: 'Óleo de cozinha' },
-            },
-            {
-              id: 'ag-5',
-              doadorId: 'doador-1',
-              dataColeta: '2026-11-18T11:00:00',
-              status: 'PENDENTE',
-              pontosGerados: null,
-              doacao: { nome: 'Metal' },
-            },
-            {
-              id: 'ag-outro',
-              doadorId: 'outro-doador',
-              dataColeta: '2026-11-24T11:00:00',
-              status: 'CONCLUIDO',
-              pontosGerados: 500,
-              doacao: { nome: 'Não deve aparecer' },
-            },
-          ],
         });
       }
       return Promise.resolve({ data: null });
@@ -181,26 +174,21 @@ describe('Dashboard do Doador (TASK-07)', () => {
     expect(within(tabela).getByText('Em andamento')).toBeInTheDocument();
     expect(within(tabela).getByText('Pendente')).toBeInTheDocument();
     expect(within(tabela).getByText('Cancelada')).toBeInTheDocument();
-    expect(screen.queryByText('Não deve aparecer')).not.toBeInTheDocument();
   });
 
   it('ordena coletas mais recentes primeiro e exibe no máximo 5 registros na DataTable', async () => {
+    agendamentosLocais = [
+      { id: '1', dataColeta: '2026-08-01T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Agosto' } },
+      { id: '2', dataColeta: '2026-11-20T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta 20 Nov' } },
+      { id: '3', dataColeta: '2026-09-10T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Setembro' } },
+      { id: '4', dataColeta: '2026-11-24T10:00:00', status: 'PENDENTE', doacao: { nome: 'Coleta Mais Recente' } },
+      { id: '5', dataColeta: '2026-10-05T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Outubro' } },
+      { id: '6', dataColeta: '2026-11-15T10:00:00', status: 'CONFIRMADO', doacao: { nome: 'Coleta 15 Nov' } },
+      { id: '7', dataColeta: '2026-07-01T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Julho' } },
+    ];
     api.get.mockImplementation((url) => {
       if (url === '/api/usuarios/me') {
         return Promise.resolve({ data: usuarioMock });
-      }
-      if (url === '/api/agendamentos') {
-        return Promise.resolve({
-          data: [
-            { id: '1', dataColeta: '2026-08-01T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Agosto' } },
-            { id: '2', dataColeta: '2026-11-20T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta 20 Nov' } },
-            { id: '3', dataColeta: '2026-09-10T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Setembro' } },
-            { id: '4', dataColeta: '2026-11-24T10:00:00', status: 'PENDENTE', doacao: { nome: 'Coleta Mais Recente' } },
-            { id: '5', dataColeta: '2026-10-05T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Outubro' } },
-            { id: '6', dataColeta: '2026-11-15T10:00:00', status: 'CONFIRMADO', doacao: { nome: 'Coleta 15 Nov' } },
-            { id: '7', dataColeta: '2026-07-01T10:00:00', status: 'CONCLUIDO', doacao: { nome: 'Coleta Julho' } },
-          ],
-        });
       }
       return Promise.resolve({ data: null });
     });
@@ -224,12 +212,10 @@ describe('Dashboard do Doador (TASK-07)', () => {
   it('aciona recarregamento no botão "Atualizar" e navega para /agendar-doacao em "+ Nova coleta"', async () => {
     const user = userEvent.setup();
 
+    agendamentosLocais = [];
     api.get.mockImplementation((url) => {
       if (url === '/api/usuarios/me') {
         return Promise.resolve({ data: usuarioMock });
-      }
-      if (url === '/api/agendamentos') {
-        return Promise.resolve({ data: [] });
       }
       return Promise.resolve({ data: null });
     });
@@ -238,13 +224,13 @@ describe('Dashboard do Doador (TASK-07)', () => {
 
     await screen.findByText('Cadastre a primeira coleta e ganhe pontos.');
 
-    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.get).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('button', { name: 'Atualizar' }));
 
     await waitFor(() => {
       expect(mockRefreshUser).toHaveBeenCalledTimes(1);
-      expect(api.get).toHaveBeenCalledTimes(4);
+      expect(api.get).toHaveBeenCalledTimes(2);
     });
 
     await user.click(screen.getByRole('button', { name: '+ Nova coleta' }));

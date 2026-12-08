@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, ClipboardList, Phone, Star, User, X } from "lucide-react";
+import { ArrowLeft, ClipboardList, Info, Star, X } from "lucide-react";
 import {
   AppLayout,
   Button,
   ConfirmDialog,
   EmptyState,
-  Loading,
-  Modal,
   PageHeader,
   StatusBadge,
 } from "../../../shared/components";
@@ -29,9 +27,7 @@ export default function DetalhesColeta() {
   const [searchParams] = useSearchParams();
   const id = searchParams.get("id");
   const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
-  const [confirmandoColeta, setConfirmandoColeta] = useState(false);
-  const { coletas, carregando, erro, acaoEmAndamentoId, cancelar, confirmarColeta, recarregar } =
-    useHistoricoDoador();
+  const { coletas, acaoEmAndamentoId, cancelar } = useHistoricoDoador();
 
   const coleta = coletas.find((c) => String(c.id) === String(id));
   const voltar = (
@@ -40,48 +36,29 @@ export default function DetalhesColeta() {
     </Button>
   );
 
-  if (carregando) {
-    return (
-      <AppLayout>
-        <Loading what="coleta" />
-      </AppLayout>
-    );
-  }
-
-  if (erro || !coleta) {
+  if (!coleta) {
     return (
       <AppLayout>
         <EmptyState
           icon={<ClipboardList size={24} />}
-          title={erro ? "Não foi possível carregar a coleta" : "Coleta não encontrada"}
-          description={erro || "Ela pode ter sido removida ou o link está incorreto."}
-          action={
-            erro ? (
-              <Button variant="secondary" onClick={recarregar}>Tentar novamente</Button>
-            ) : (
-              voltar
-            )
-          }
+          title="Coleta não encontrada"
+          description="Ela pode ter sido agendada em outro navegador ou o link está incorreto."
+          action={voltar}
         />
       </AppLayout>
     );
   }
 
-  const ocupado = acaoEmAndamentoId === coleta.id;
   const peso = coleta.doacao.peso != null ? `${Number(coleta.doacao.peso).toLocaleString("pt-BR")} kg` : "Não informado";
+  const podeAvaliar = coleta.status !== "CANCELADO" && !coleta.jaAvaliado;
 
   const avaliar = () => {
-    const params = new URLSearchParams({
-      agendamentoId: coleta.id,
-      coletorId: coleta.coletorId,
-      coletorNome: coleta.coletor?.nome || "Coletor",
-    });
+    const params = new URLSearchParams({ agendamentoId: coleta.id, coletorNome: "Coletor" });
     navigate(`/avaliar-coletor?${params.toString()}`);
   };
 
-  const executar = async (acao, fechar) => {
-    const ok = await acao(coleta.id);
-    if (ok) fechar(false);
+  const confirmarCancelamento = async () => {
+    if (await cancelar(coleta.id)) setConfirmandoCancelar(false);
   };
 
   return (
@@ -104,7 +81,6 @@ export default function DetalhesColeta() {
             <Linha rotulo="Peso estimado">{peso}</Linha>
             <Linha rotulo="Data e horário">{`${coleta.data} às ${coleta.horario}`}</Linha>
             <Linha rotulo="Endereço">{coleta.endereco.completo}</Linha>
-            <Linha rotulo="Pontos">{coleta.pontosGerados > 0 ? `+${coleta.pontosGerados}` : "—"}</Linha>
             {coleta.observacoes && <Linha rotulo="Observações">{coleta.observacoes}</Linha>}
           </dl>
           {coleta.doacao.imagem && (
@@ -113,46 +89,24 @@ export default function DetalhesColeta() {
         </section>
 
         <div className="dc-lateral">
-          <section className="dc-card">
-            <h2>Coletor</h2>
-            {coleta.coletor ? (
-              <div className="dc-coletor">
-                <span className="dc-coletor__icone" aria-hidden="true">
-                  <User size={20} />
-                </span>
-                <div>
-                  <strong>{coleta.coletor.nome}</strong>
-                  {coleta.coletor.telefone && (
-                    <span className="dc-coletor__telefone">
-                      <Phone size={14} aria-hidden="true" /> {coleta.coletor.telefone}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className="dc-vazio">Ainda não aceita por um coletor.</p>
-            )}
+          <section className="dc-card dc-aviso">
+            <Info size={18} aria-hidden="true" />
+            <p>
+              O coletor confirma a retirada no app dele. Quando a coleta for concluída, os pontos entram no seu
+              saldo.
+            </p>
           </section>
 
-          {(podeCancelar(coleta.status) || coleta.status === "CONCLUIDO") && (
+          {(podeCancelar(coleta.status) || podeAvaliar || coleta.jaAvaliado) && (
             <section className="dc-card dc-acoes">
               <h2>Ações</h2>
-              {coleta.status === "CONFIRMADO" && (
-                <Button icon={<CheckCircle2 size={16} />} onClick={() => setConfirmandoColeta(true)}>
-                  Confirmar coleta
+              {coleta.jaAvaliado && <p className="dc-vazio">Você já avaliou esta coleta.</p>}
+              {podeAvaliar && (
+                <Button icon={<Star size={16} />} onClick={avaliar}>
+                  Avaliar coletor
                 </Button>
               )}
-              {coleta.status === "CONCLUIDO" &&
-                (coleta.jaAvaliado ? (
-                  <p className="dc-vazio">Você já avaliou esta coleta.</p>
-                ) : (
-                  coleta.coletorId && (
-                    <Button icon={<Star size={16} />} onClick={avaliar}>
-                      Avaliar coletor
-                    </Button>
-                  )
-                ))}
-              {podeCancelar(coleta.status) && (
+              {podeCancelar(coleta.status) && !coleta.jaAvaliado && (
                 <Button
                   variant="ghost"
                   className="dc-cancelar"
@@ -176,31 +130,10 @@ export default function DetalhesColeta() {
           </>
         }
         confirmLabel="Sim, cancelar"
-        loading={ocupado}
-        onConfirm={() => executar(cancelar, setConfirmandoCancelar)}
+        loading={acaoEmAndamentoId === coleta.id}
+        onConfirm={confirmarCancelamento}
         onCancel={() => setConfirmandoCancelar(false)}
       />
-
-      <Modal
-        open={confirmandoColeta}
-        onClose={() => setConfirmandoColeta(false)}
-        title="Confirmar coleta"
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setConfirmandoColeta(false)} disabled={ocupado}>
-              Voltar
-            </Button>
-            <Button loading={ocupado} onClick={() => executar(confirmarColeta, setConfirmandoColeta)}>
-              Sim, confirmar
-            </Button>
-          </>
-        }
-      >
-        <p className="dc-modal-texto">
-          Confirme apenas se o coletor já retirou o material. Os pontos serão creditados na sua conta.
-        </p>
-      </Modal>
     </AppLayout>
   );
 }

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { api } from "../../../shared/services/api";
 import { useAuth } from "../../../context/AuthContext";
-import { listarAvaliacoes } from "../../feedback/services/avaliacaoService";
 import { contarPorStatus, filtrarColetas, ordenarPorDataDesc } from "../utils/historico";
-import { buscarPorIds, mensagemDeErro, montarEndereco } from "../utils/agendamentos";
+import { mensagemDeErro, montarEndereco } from "../utils/agendamentos";
+import { atualizarAgendamento, listarDoDoador } from "../services/agendamentosDoDoador";
 
 const formatoData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
 const formatoHora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -14,113 +14,50 @@ function formatar(formato, valor) {
   return data && !Number.isNaN(data.getTime()) ? formato.format(data) : "--";
 }
 
+export function paraColetaDoDoador(item) {
+  return {
+    id: item.id,
+    status: item.status || "PENDENTE",
+    dataColeta: item.dataColeta,
+    data: formatar(formatoData, item.dataColeta),
+    horario: formatar(formatoHora, item.dataColeta),
+    observacoes: item.observacoes || "",
+    pontosGerados: Number(item.pontosGerados ?? 0),
+    endereco: montarEndereco(item.endereco),
+    doacao: {
+      nome: item.doacao?.nome || "Doação",
+      peso: item.doacao?.peso ?? null,
+      imagem: item.doacao?.imagem || "",
+    },
+    jaAvaliado: Boolean(item.avaliado),
+  };
+}
+
 export function useHistoricoDoador() {
-  const { user, refreshUser } = useAuth();
-  const [coletas, setColetas] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState("");
+  const { user } = useAuth();
+  const [registros, setRegistros] = useState(() => listarDoDoador(user?.id));
   const [acaoEmAndamentoId, setAcaoEmAndamentoId] = useState(null);
   const [filtros, setFiltros] = useState({ busca: "", status: "TODOS", periodo: "TODOS" });
 
-  const carregar = useCallback(async () => {
-    if (!user?.id) {
-      setColetas([]);
-      setCarregando(false);
-      return;
-    }
+  const coletas = useMemo(() => ordenarPorDataDesc(registros.map(paraColetaDoDoador)), [registros]);
 
-    setCarregando(true);
-    setErro("");
+  const recarregar = () => setRegistros(listarDoDoador(user?.id));
 
-    try {
-      const resposta = await api.get("/api/agendamentos");
-      const doDoador = (Array.isArray(resposta.data) ? resposta.data : []).filter(
-        (item) => String(item?.doadorId) === String(user.id)
-      );
-
-      const idsColetores = [...new Set(doDoador.map((c) => c.coletorId).filter(Boolean))];
-      const idsEnderecos = [...new Set(doDoador.map((c) => c.enderecoId).filter(Boolean))];
-
-      const [coletores, enderecos, avaliacoes] = await Promise.all([
-        buscarPorIds(idsColetores, async (id) => (await api.get(`/api/usuarios/${id}`)).data),
-        buscarPorIds(idsEnderecos, async (id) => (await api.get(`/api/enderecos/${id}`)).data),
-        listarAvaliacoes().catch(() => []),
-      ]);
-
-      const avaliados = new Set(
-        avaliacoes
-          .filter((a) => String(a?.doadorId) === String(user.id))
-          .map((a) => String(a.agendamentoId))
-      );
-
-      const lista = doDoador.map((item) => {
-        const coletor = coletores.get(item.coletorId);
-        return {
-          id: item.id,
-          status: item.status || "PENDENTE",
-          dataColeta: item.dataColeta,
-          data: formatar(formatoData, item.dataColeta),
-          horario: formatar(formatoHora, item.dataColeta),
-          observacoes: item.observacoes || "",
-          pontosGerados: Number(item.pontosGerados ?? 0),
-          coletorId: item.coletorId || null,
-          coletor: coletor ? { nome: coletor.nome, telefone: coletor.telefone } : null,
-          endereco: montarEndereco(enderecos.get(item.enderecoId)),
-          doacao: {
-            nome: item.doacao?.nome || "Doação",
-            peso: item.doacao?.peso ?? null,
-            imagem: item.doacao?.imagem || "",
-          },
-          jaAvaliado: avaliados.has(String(item.id)),
-        };
-      });
-
-      setColetas(ordenarPorDataDesc(lista));
-    } catch (e) {
-      setErro(mensagemDeErro(e, "Não foi possível carregar o histórico de coletas."));
-      setColetas([]);
-    } finally {
-      setCarregando(false);
-    }
-  }, [user?.id]);
-
-  useEffect(() => {
-    carregar();
-  }, [carregar]);
-
-  const executarAcao = async (id, requisicao, sucesso, falha) => {
+  const cancelar = async (id) => {
     setAcaoEmAndamentoId(id);
     try {
-      await requisicao();
-      toast.success(sucesso);
-      await carregar();
+      await api.put(`/api/agendamentos/${id}/cancelar`);
+      atualizarAgendamento(user.id, id, { status: "CANCELADO" });
+      toast.success("Coleta cancelada.");
+      recarregar();
       return true;
     } catch (e) {
-      toast.error(mensagemDeErro(e, falha));
+      toast.error(mensagemDeErro(e, "Não foi possível cancelar a coleta."));
       return false;
     } finally {
       setAcaoEmAndamentoId(null);
     }
   };
-
-  const cancelar = (id) =>
-    executarAcao(
-      id,
-      () => api.put(`/api/agendamentos/${id}/cancelar`),
-      "Coleta cancelada.",
-      "Não foi possível cancelar a coleta."
-    );
-
-  const confirmarColeta = (id) =>
-    executarAcao(
-      id,
-      async () => {
-        await api.put(`/api/agendamentos/${id}/concluir`);
-        await refreshUser?.();
-      },
-      "Coleta confirmada! Os pontos já estão na sua conta.",
-      "Não foi possível confirmar a coleta."
-    );
 
   const coletasFiltradas = useMemo(() => filtrarColetas(coletas, filtros), [coletas, filtros]);
   const contagens = useMemo(() => contarPorStatus(coletas), [coletas]);
@@ -131,11 +68,8 @@ export function useHistoricoDoador() {
     contagens,
     filtros,
     setFiltros,
-    carregando,
-    erro,
     acaoEmAndamentoId,
     cancelar,
-    confirmarColeta,
-    recarregar: carregar,
+    recarregar,
   };
 }

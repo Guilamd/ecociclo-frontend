@@ -5,9 +5,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../../../context/AuthContext";
 import MinhasAvaliacoes from "../pages/MinhasAvaliacoes";
 import { listarAvaliacoes } from "../services/avaliacaoService";
+import { api } from "../../../shared/services/api";
 
 vi.mock("../services/avaliacaoService", () => ({
   listarAvaliacoes: vi.fn(),
+}));
+
+vi.mock("../../../shared/services/api", () => ({
+  api: { get: vi.fn() },
 }));
 
 const AVALIACOES_MOCK = [
@@ -227,5 +232,18 @@ describe("MinhasAvaliacoes", () => {
     const texto = container.textContent || "";
     expect(texto).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
     expect(texto).not.toMatch(/[🌿★☆▲▼⭐📍📞]/u);
+  });
+
+  it("sem permissão para a lista, mostra a média e o total do perfil", async () => {
+    listarAvaliacoes.mockRejectedValue({ response: { status: 403 } });
+    api.get.mockResolvedValue({ data: { avaliacaoMedia: 4.5, totalAvaliacoes: 2 } });
+
+    renderMinhasAvaliacoes();
+
+    expect(await screen.findByText("Comentários indisponíveis")).toBeInTheDocument();
+    const resumo = screen.getByLabelText("Resumo das avaliações");
+    expect(within(resumo).getByText("2")).toBeInTheDocument();
+    expect(within(resumo).getByText("4.5")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/api/usuarios/me");
   });
 });

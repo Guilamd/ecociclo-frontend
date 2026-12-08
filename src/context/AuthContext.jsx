@@ -3,9 +3,20 @@ import { api } from "../shared/services/api";
 
 export const AuthContext = createContext({});
 
+function lerUsuarioSalvo() {
+  const storedUser = localStorage.getItem('ecoCicloUser');
+  if (!storedUser) return null;
+  try {
+    return JSON.parse(storedUser);
+  } catch {
+    localStorage.removeItem('ecoCicloUser');
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(lerUsuarioSalvo);
+  const loading = false;
 
   const refreshUser = useCallback(async () => {
     try {
@@ -16,45 +27,21 @@ export function AuthProvider({ children }) {
         return response.data;
       }
     } catch (error) {
-      // Só limpa a sessão em caso de 401/403 (token inválido/expirado de verdade)
-      // Erros de rede, 500, etc. NÃO devem derrubar o usuário logado
       if (error.response && (error.response.status === 401 || error.response.status === 403)) {
         setUser(null);
         localStorage.removeItem("ecoCicloUser");
         localStorage.removeItem("ecoCicloToken");
       }
-      // Para qualquer outro erro, mantém o usuário do localStorage intacto
     }
 
     return null;
   }, []);
 
-  // Carrega o usuário do localStorage imediatamente ao iniciar
   useEffect(() => {
-    const storedUser = localStorage.getItem('ecoCicloUser');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem('ecoCicloUser');
-      }
+    if (localStorage.getItem("ecoCicloToken") && localStorage.getItem("ecoCicloUser")) {
+      Promise.resolve().then(refreshUser);
     }
-    setLoading(false);
-  }, []);
-
-  // Após carregar, tenta atualizar os dados do usuário em background
-  // mas SEM bloquear a renderização ou derrubar o usuário em caso de falha de rede
-  useEffect(() => {
-    if (loading) return; // Aguarda o carregamento inicial
-
-    const token = localStorage.getItem("ecoCicloToken");
-    const storedUser = localStorage.getItem("ecoCicloUser");
-
-    if (token && storedUser) {
-      // Roda em background sem bloquear nada
-      refreshUser();
-    }
-  }, [loading, refreshUser]);
+  }, [refreshUser]);
 
   const login = (userData) => {
     setUser(userData);
@@ -69,7 +56,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{ user, login, logout, loading, refreshUser }}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 }

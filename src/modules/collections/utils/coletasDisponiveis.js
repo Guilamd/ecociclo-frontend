@@ -45,7 +45,7 @@ export function filtrarDisponiveis(coletas, { busca = '', material = 'TODOS', da
     if (!dentroDaData(coleta.dataColeta, data, hoje)) return false;
     if (!termo) return true;
 
-    return [coleta.doacao?.nome, coleta.doador?.nome, coleta.endereco?.bairro, coleta.endereco?.cidade].some(
+    return [coleta.doacao?.nome, coleta.endereco?.logradouro, coleta.endereco?.bairro, coleta.endereco?.cidade].some(
       (campo) => normalizarTexto(campo).includes(termo),
     );
   });
