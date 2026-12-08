@@ -1,127 +1,153 @@
-import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "../../../context/AuthContext";
-import { api } from "../../../shared/services/api";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import { api } from '../../../shared/services/api';
+import { listarDoDoador } from '../../collections/services/agendamentosDoDoador';
 
-function extrairPontos(usuario) {
-  const valores = [
-    usuario?.pontos,
+export function extrairPrimeiroNome(nomeCompleto) {
+  const limpo = String(nomeCompleto ?? '').trim();
+  if (!limpo) return 'Doador';
+  return limpo.split(/\s+/)[0];
+}
+
+export function extrairPontos(usuario) {
+  const candidatos = [
     usuario?.pontuacao,
+    usuario?.pontos,
     usuario?.saldoPontos,
     usuario?.pontosAcumulados,
     usuario?.totalPontos,
     usuario?.coletasPontos,
   ];
 
-  const encontrado = valores.find((valor) => valor !== undefined && valor !== null && valor !== "");
+  const encontrado = candidatos.find(
+    (valor) => valor !== undefined && valor !== null && valor !== ''
+  );
   const numero = Number(encontrado);
-  return Number.isFinite(numero) ? numero : 0;
+  return Number.isFinite(numero) && numero >= 0 ? numero : 0;
 }
 
-function formatarData(valor) {
-  if (!valor) return "Data nao informada";
+export function formatarDataCurta(valor) {
+  if (!valor) return '—';
+  const texto = String(valor).trim();
 
-  const data = new Date(valor);
-  if (Number.isNaN(data.getTime())) return "Data nao informada";
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
+    return texto;
+  }
 
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+  const matchISO = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
+  if (matchISO) {
+    const [, ano, mes, dia] = matchISO;
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  const data = new Date(texto);
+  if (Number.isNaN(data.getTime())) return '—';
+
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   }).format(data);
 }
 
-function normalizarAgendamento(agendamento) {
-  const doacao = agendamento?.doacao || {};
-  const status = agendamento?.status || "PENDENTE";
+export function obterTimestampAgendamento(agendamento) {
+  const bruto = agendamento?.dataColeta ?? agendamento?.data ?? agendamento?.createdAt;
+  if (!bruto) return 0;
+  const texto = String(bruto).trim();
 
-  return {
-    id: agendamento?.id,
-    status,
-    statusLabel:
-      status === "CONCLUIDO"
-        ? "Coletada"
-        : status === "CONFIRMADO"
-          ? "Aceita"
-          : status === "AGUARDANDO_CONFIRMACAO_DO_DOADOR"
-            ? "Aguardando confirmacao"
-            : status === "CANCELADO"
-              ? "Cancelada"
-              : "Agendada",
-    statusClass:
-      status === "CONCLUIDO"
-        ? "status-coletada"
-        : status === "CANCELADO"
-          ? "status-cancelada"
-          : "status-agendada",
-    data: formatarData(agendamento?.dataColeta),
-    endereco:
-      agendamento?.endereco?.completo ||
-      agendamento?.endereco?.descricao ||
-      agendamento?.enderecoId ||
-      "Endereco nao informado",
-    peso: doacao?.peso != null ? `${doacao.peso} kg` : "Nao informado",
-    pontos: agendamento?.pontosGerados != null ? `+${agendamento.pontosGerados} pontos` : null,
-    coletor: agendamento?.coletor?.nome || (agendamento?.coletorId ? "Coletor vinculado" : null),
-    nome: doacao?.nome || "Doacao",
-  };
+  const matchBR = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
+  if (matchBR) {
+    const [, dia, mes, ano] = matchBR;
+    return new Date(Number(ano), Number(mes) - 1, Number(dia)).getTime();
+  }
+
+  const ts = new Date(texto).getTime();
+  return Number.isNaN(ts) ? 0 : ts;
 }
 
-async function buscarAgendamentosDoUsuario(userId) {
-  const response = await api.get("/api/agendamentos");
-  const dados = Array.isArray(response.data) ? response.data : [];
-  return dados.filter((item) => String(item?.doadorId) === String(userId));
+export function normalizarColetaRecente(agendamento, index = 0) {
+  const doacao = agendamento?.doacao || {};
+  const status = String(agendamento?.status || 'PENDENTE').toUpperCase();
+  const material =
+    doacao?.nome ||
+    agendamento?.material ||
+    agendamento?.tipoMaterial ||
+    'Material reciclável';
+
+  const pontosBrutos =
+    agendamento?.pontosGerados ??
+    agendamento?.pontos ??
+    doacao?.pontos ??
+    null;
+  const pontosNumero =
+    pontosBrutos !== null && pontosBrutos !== undefined && pontosBrutos !== ''
+      ? Number(pontosBrutos)
+      : null;
+
+  const temPontosPositivos =
+    Number.isFinite(pontosNumero) && pontosNumero > 0 && status !== 'CANCELADO';
+
+  return {
+    id: agendamento?.id ?? `coleta-${index}`,
+    material,
+    dataColeta: agendamento?.dataColeta ?? agendamento?.data ?? null,
+    dataFormatada: formatarDataCurta(agendamento?.dataColeta ?? agendamento?.data),
+    pontosGerados: temPontosPositivos ? pontosNumero : null,
+    pontosTexto: temPontosPositivos ? `+${pontosNumero}` : '—',
+    status,
+    timestamp: obterTimestampAgendamento(agendamento),
+  };
 }
 
 export function useDashboard() {
   const { user, refreshUser } = useAuth();
-  const [agendamentos, setAgendamentos] = useState([]);
-  const [pontosAtuais, setPontosAtuais] = useState(0);
+  const [usuarioPerfil, setUsuarioPerfil] = useState(null);
+  const [coletas, setColetas] = useState([]);
+  const [pontosAtuais, setPontosAtuais] = useState(() => extrairPontos(user));
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     let ativo = true;
 
     async function carregar() {
       if (!user?.id) {
-        setAgendamentos([]);
-        setPontosAtuais(0);
+        if (!ativo) return;
+        setUsuarioPerfil(user ?? null);
+        setColetas([]);
+        setPontosAtuais(extrairPontos(user));
         setLoading(false);
         return;
       }
 
       setLoading(true);
-      setError("");
+      setError('');
 
       try {
-        const [usuarioAtual, listaAgendamentos] = await Promise.all([
-          api.get("/api/usuarios/me").catch(() => null),
-          buscarAgendamentosDoUsuario(user.id),
-        ]);
+        const respostaUsuario = await api.get('/api/usuarios/me').catch(() => null);
 
-        const usuario = usuarioAtual?.data || user || {};
-        const pontos = extrairPontos(usuario);
-        const normalizados = listaAgendamentos
-          .map(normalizarAgendamento)
-          .sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
+        const usuarioAtual = respostaUsuario?.data || user || {};
+        const pontos = extrairPontos(usuarioAtual);
+        const agendamentosDoDoador = listarDoDoador(user.id);
+        const normalizadosOrdenados = agendamentosDoDoador
+          .map((item, idx) => normalizarColetaRecente(item, idx))
+          .sort((a, b) => b.timestamp - a.timestamp);
 
         if (!ativo) return;
 
+        setUsuarioPerfil(usuarioAtual);
         setPontosAtuais(pontos);
-        setAgendamentos(normalizados);
+        setColetas(normalizadosOrdenados);
       } catch (err) {
         if (!ativo) return;
 
         const mensagem =
           err.response?.data?.message ||
           err.response?.data?.error ||
-          "Nao foi possivel carregar seu dashboard.";
+          'Não foi possível carregar o painel.';
         setError(mensagem);
-        setAgendamentos([]);
+        setColetas([]);
         setPontosAtuais(extrairPontos(user));
       } finally {
         if (ativo) {
@@ -135,67 +161,73 @@ export function useDashboard() {
     return () => {
       ativo = false;
     };
-  }, [reloadKey, user?.id, user]);
+  }, [reloadKey, user]);
 
-  const stats = useMemo(() => {
-    const total = agendamentos.length;
-    const concluidas = agendamentos.filter((item) => item.status === "CONCLUIDO").length;
-    const emAndamento = agendamentos.filter(
-      (item) =>
-        item.status === "PENDENTE" ||
-        item.status === "CONFIRMADO" ||
-        item.status === "AGUARDANDO_CONFIRMACAO_DO_DOADOR"
-    ).length;
-
-    return [
-      {
-        id: 1,
-        label: "Pontos",
-        value: String(pontosAtuais),
-        colorClass: "green",
-      },
-      {
-        id: 2,
-        label: "Doações",
-        value: String(total),
-        colorClass: "blue",
-      },
-      {
-        id: 3,
-        label: "Concluídas",
-        value: String(concluidas),
-        colorClass: "yellow",
-      },
-      {
-        id: 4,
-        label: "Em andamento",
-        value: String(emAndamento),
-        colorClass: "purple",
-      },
-    ];
-  }, [agendamentos, pontosAtuais]);
-
-  const doacoesRecentes = useMemo(() => agendamentos.slice(0, 3), [agendamentos]);
-  const proximasDoacoes = useMemo(
-    () => agendamentos.filter((item) => item.status !== "CONCLUIDO").slice(0, 2),
-    [agendamentos]
+  const concluidas = useMemo(
+    () => coletas.filter((item) => item.status === 'CONCLUIDO').length,
+    [coletas]
   );
 
-  const saudacao = user?.nome || "Doador";
+  const emAndamento = useMemo(
+    () =>
+      coletas.filter(
+        (item) => item.status === 'PENDENTE' || item.status === 'CONFIRMADO'
+      ).length,
+    [coletas]
+  );
+
+  const stats = useMemo(
+    () => [
+      {
+        id: 'pontos',
+        key: 'pontos',
+        label: 'Pontos',
+        value: String(pontosAtuais),
+        tone: 'purple',
+      },
+      {
+        id: 'concluidas',
+        key: 'concluidas',
+        label: 'Concluídas',
+        value: String(concluidas),
+        tone: 'green',
+      },
+      {
+        id: 'em-andamento',
+        key: 'emAndamento',
+        label: 'Em andamento',
+        value: String(emAndamento),
+        tone: 'yellow',
+      },
+    ],
+    [pontosAtuais, concluidas, emAndamento]
+  );
+
+  const coletasRecentes = useMemo(() => coletas.slice(0, 5), [coletas]);
+
+  const primeiroNome = useMemo(
+    () => extrairPrimeiroNome(usuarioPerfil?.nome || user?.nome),
+    [usuarioPerfil?.nome, user?.nome]
+  );
+
+  const recarregar = useCallback(() => {
+    refreshUser?.();
+    setReloadKey((valor) => valor + 1);
+  }, [refreshUser]);
 
   return {
-    showNotifications,
-    setShowNotifications,
+    primeiroNome,
+    saudacao: primeiroNome,
+    pontos: pontosAtuais,
+    pontosAtuais,
+    concluidas,
+    emAndamento,
     stats,
-    doacoesRecentes,
-    proximasDoacoes,
+    coletasRecentes,
+    doacoesRecentes: coletasRecentes,
+    totalColetas: coletas.length,
     loading,
     error,
-    saudacao,
-    pontosAtuais,
-    recarregar: () => {
-      refreshUser?.();
-      setReloadKey((valor) => valor + 1);
-    },
+    recarregar,
   };
 }

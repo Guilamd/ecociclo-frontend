@@ -1,215 +1,193 @@
-import "../styles/MinhasRecompensas.css";
-import useMinhasRecompensas from "../hooks/useMinhasRecompensas";
-import { Navigation } from "../../../shared/components/Navigation/Navigation";
+import { useNavigate } from "react-router-dom";
+import { ChevronRight, Gift, RefreshCw, Search } from "lucide-react";
 import {
-  Gift,
-  Star,
-  Calendar,
-  CheckCircle,
-  Clock,
-  XCircle,
-  RefreshCw,
-  AlertCircle,
-  Package,
-  Wallet,
-} from "lucide-react";
-
-function BadgeStatus({ status, label }) {
-  if (status === "CONCLUIDO") {
-    return (
-      <span className="mr-badge mr-badge--concluido">
-        <CheckCircle size={12} />
-        {label}
-      </span>
-    );
-  }
-
-  if (status === "CANCELADO") {
-    return (
-      <span className="mr-badge mr-badge--cancelado">
-        <XCircle size={12} />
-        {label}
-      </span>
-    );
-  }
-
-  return (
-    <span className="mr-badge mr-badge--pendente">
-      <Clock size={12} />
-      {label}
-    </span>
-  );
-}
+  AppLayout,
+  Button,
+  EmptyState,
+  Input,
+  Loading,
+  PageHeader,
+  Select,
+  StatusBadge,
+  Tabs,
+} from "../../../shared/components";
+import { useMinhasRecompensas } from "../hooks/useMinhasRecompensas";
+import "../styles/MinhasRecompensas.css";
 
 export default function MinhasRecompensas() {
+  const navigate = useNavigate();
   const {
+    resgates,
     resgatesFiltrados,
     contagens,
-    totalPontosGastos,
-    pontosAtuais,
     abaAtiva,
     setAbaAtiva,
+    busca,
+    setBusca,
+    ordenacao,
+    setOrdenacao,
     loading,
     error,
     recarregar,
+    limparFiltros,
+    formatarPontos,
   } = useMinhasRecompensas();
 
-  const abas = [
-    { id: "pendentes", label: "Pendentes" },
-    { id: "concluidas", label: "Concluídas" },
-    { id: "canceladas", label: "Canceladas" },
-  ];
+  const abrirDetalhes = (resgate) => {
+    const params = new URLSearchParams();
+    if (resgate.recompensaId) params.set("id", String(resgate.recompensaId));
+    if (resgate.id) params.set("resgateId", String(resgate.id));
+    const query = params.toString();
+
+    navigate(query ? `/detalhes-recompensas?${query}` : "/detalhes-recompensas", {
+      state: { resgate },
+    });
+  };
+
+  const handleCardKeyDown = (event, resgate) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      abrirDetalhes(resgate);
+    }
+  };
+
+  let conteudo;
+  if (loading) {
+    conteudo = <Loading what="resgates" />;
+  } else if (error) {
+    conteudo = (
+      <EmptyState
+        icon={<Gift size={24} />}
+        title="Não foi possível carregar suas recompensas"
+        description={error}
+        action={
+          <Button variant="secondary" onClick={recarregar}>
+            Tentar novamente
+          </Button>
+        }
+      />
+    );
+  } else if (resgates.length === 0) {
+    conteudo = (
+      <EmptyState
+        icon={<Gift size={24} />}
+        title="Você ainda não resgatou nenhuma recompensa"
+        description="Troque seus pontos no catálogo de recompensas e acompanhe suas retiradas por aqui."
+        action={
+          <Button onClick={() => navigate("/recompensas")}>
+            Ver recompensas
+          </Button>
+        }
+      />
+    );
+  } else if (resgatesFiltrados.length === 0) {
+    conteudo = (
+      <EmptyState
+        icon={<Gift size={24} />}
+        title="Nenhum resgate encontrado"
+        description="Tente limpar a busca ou selecionar outra aba de status."
+        action={
+          <Button variant="secondary" onClick={limparFiltros}>
+            Limpar filtros
+          </Button>
+        }
+      />
+    );
+  } else {
+    conteudo = (
+      <div className="mr-lista">
+        {resgatesFiltrados.map((resgate) => {
+          const pendente = resgate.status === "PENDENTE";
+          return (
+            <article
+              key={resgate.id || `${resgate.recompensaId}-${resgate.dataRaw}`}
+              className="mr-card"
+              role="button"
+              tabIndex={0}
+              aria-label={`Ver detalhes de ${resgate.recompensaNome}`}
+              onClick={() => abrirDetalhes(resgate)}
+              onKeyDown={(event) => handleCardKeyDown(event, resgate)}
+            >
+              <span
+                className={`mr-card__icone ${pendente ? "mr-card__icone--pendente" : "mr-card__icone--neutro"}`}
+                aria-hidden="true"
+              >
+                <Gift size={20} />
+              </span>
+
+              <div className="mr-card__info">
+                <h2 className="mr-card__nome">{resgate.recompensaNome}</h2>
+                <p className="mr-card__meta">
+                  Resgatada em {resgate.data} · {formatarPontos(resgate.pontosGastos)} pontos
+                </p>
+              </div>
+
+              <div className="mr-card__acoes">
+                <StatusBadge status={resgate.status}>{resgate.statusLabel}</StatusBadge>
+                {pendente ? (
+                  <span className="mr-card__cta" aria-hidden="true">
+                    Ver como usar
+                  </span>
+                ) : (
+                  <ChevronRight size={18} className="mr-card__chevron" aria-hidden="true" />
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
-    <div className="mr-page">
-      <Navigation />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Recompensas / Minhas recompensas"
+        title="Minhas recompensas"
+        subtitle="Veja o que você já resgatou e o que ainda pode usar."
+        actions={
+          <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={recarregar}>
+            Atualizar
+          </Button>
+        }
+      />
 
-      <main className="mr-main">
-        <section className="mr-header">
-          <div className="mr-header-copy">
-            <p className="mr-kicker">Perfil</p>
-            <h1>Minhas recompensas</h1>
-            <p>Veja seus resgates reais, os que aguardam retirada e os que já foram validados.</p>
+      {!loading && !error && resgates.length > 0 && (
+        <div className="mr-filtros">
+          <Tabs
+            tabs={[
+              { id: "todas", label: "Todas", count: contagens.todas },
+              { id: "PENDENTE", label: "Aguardando retirada", count: contagens.PENDENTE },
+              { id: "CONCLUIDO", label: "Retiradas", count: contagens.CONCLUIDO },
+              { id: "CANCELADO", label: "Canceladas", count: contagens.CANCELADO },
+            ]}
+            active={abaAtiva}
+            onChange={setAbaAtiva}
+          />
+
+          <div className="mr-controles">
+            <Input
+              id="mr-busca"
+              icon={<Search size={16} />}
+              placeholder="Buscar nas minhas recompensas"
+              value={busca}
+              onChange={(event) => setBusca(event.target.value)}
+              aria-label="Buscar nas minhas recompensas"
+            />
+            <Select
+              id="mr-ordenacao"
+              value={ordenacao}
+              onChange={(event) => setOrdenacao(event.target.value)}
+              aria-label="Ordenar resgates"
+            >
+              <option value="recentes">Mais recentes</option>
+              <option value="antigas">Mais antigas</option>
+            </Select>
           </div>
-        </section>
+        </div>
+      )}
 
-        <section className="mr-stats">
-          <div className="mr-stat">
-            <div className="mr-stat-icon mr-stat-icon--total">
-              <Gift size={16} />
-            </div>
-            <div>
-              <span className="mr-stat-num">{contagens.total}</span>
-              <span className="mr-stat-label">Total de resgates</span>
-            </div>
-          </div>
-          <div className="mr-stat">
-            <div className="mr-stat-icon mr-stat-icon--pendente">
-              <Clock size={16} />
-            </div>
-            <div>
-              <span className="mr-stat-num">{contagens.pendentes}</span>
-              <span className="mr-stat-label">Aguardando retirada</span>
-            </div>
-          </div>
-          <div className="mr-stat">
-            <div className="mr-stat-icon mr-stat-icon--utilizada">
-              <CheckCircle size={16} />
-            </div>
-            <div>
-              <span className="mr-stat-num">{contagens.concluidas}</span>
-              <span className="mr-stat-label">Concluídas</span>
-            </div>
-          </div>
-          <div className="mr-stat">
-            <div className="mr-stat-icon mr-stat-icon--pontos">
-              <Wallet size={16} />
-            </div>
-            <div>
-              <span className="mr-stat-num">{totalPontosGastos}</span>
-              <span className="mr-stat-label">Pontos gastos</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="mr-saldo">
-          <Star size={18} />
-          <span>
-            Você tem <strong>{pontosAtuais}</strong> pontos disponíveis no momento.
-          </span>
-        </section>
-
-        <section className="mr-content">
-          <div className="mr-abas">
-            {abas.map((aba) => (
-              <button
-                key={aba.id}
-                type="button"
-                className={`mr-aba ${abaAtiva === aba.id ? "mr-aba--ativa" : ""}`}
-                onClick={() => setAbaAtiva(aba.id)}
-              >
-                {aba.label}
-                <span>{contagens[aba.id]}</span>
-              </button>
-            ))}
-          </div>
-
-          {error && (
-            <div className="mr-alerta">
-              <AlertCircle size={16} />
-              <span>{error}</span>
-              <button type="button" className="mr-alerta-btn" onClick={recarregar}>
-                <RefreshCw size={14} />
-                Tentar novamente
-              </button>
-            </div>
-          )}
-
-          <div className="mr-lista">
-            {loading ? (
-              <div className="mr-vazio">
-                <Package size={28} />
-                <strong>Carregando recompensas</strong>
-                <span>Buscando os resgates vinculados ao seu perfil.</span>
-              </div>
-            ) : resgatesFiltrados.length === 0 ? (
-              <div className="mr-vazio">
-                <Gift size={28} />
-                <strong>Nenhum resgate encontrado</strong>
-                <span>
-                  As recompensas resgatadas aparecem aqui, separadas entre pendentes e concluídas.
-                </span>
-              </div>
-            ) : (
-              resgatesFiltrados.map((resgate, index) => (
-                <article
-                  className={`mr-card ${resgate.status === "CONCLUIDO" ? "mr-card--concluido" : ""}`}
-                  key={resgate.id}
-                  style={{ animationDelay: `${index * 55}ms` }}
-                >
-                  <div className="mr-card-foto">
-                    <div className="mr-card-foto-placeholder">
-                      <Gift size={28} />
-                    </div>
-                  </div>
-
-                  <div className="mr-card-body">
-                    <div className="mr-card-top">
-                      <div className="mr-card-titulo-linha">
-                        <h3 className="mr-card-nome">{resgate.recompensaNome}</h3>
-                        <BadgeStatus status={resgate.status} label={resgate.statusLabel} />
-                      </div>
-
-                      <div className="mr-card-meta">
-                        <div className="mr-meta-item">
-                          <Star size={13} className="mr-meta-icon mr-meta-icon--star" />
-                          <span>
-                            <strong>{resgate.pontosGastos}</strong> pontos
-                          </span>
-                        </div>
-                        <div className="mr-meta-item">
-                          <Calendar size={13} className="mr-meta-icon" />
-                          <span>{resgate.data}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mr-card-bottom">
-                      <span className="mr-card-resumo">
-                        {resgate.status === "CONCLUIDO"
-                          ? "Retirada validada pelo administrador."
-                          : resgate.status === "CANCELADO"
-                            ? "Resgate cancelado."
-                            : "Resgate aguardando retirada física e validação do administrador."}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-        </section>
-      </main>
-    </div>
+      {conteudo}
+    </AppLayout>
   );
 }

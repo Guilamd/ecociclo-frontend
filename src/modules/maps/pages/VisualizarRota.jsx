@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Clock, MapPin, Phone, Route, User } from 'lucide-react'
+import { AppLayout, Button, PageHeader, StatCard } from '../../../shared/components'
 import '../styles/visualizar-rota.css'
 
-const dadosRota = {
+const DADOS_ROTA_PADRAO = {
   destino: {
     rua: 'Rua do Comércio, 789',
     bairro: 'Centro, São Paulo',
@@ -17,16 +18,28 @@ const dadosRota = {
 
 function VisualizarRota() {
   const navigate = useNavigate()
-  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 768)
+  const location = useLocation()
+  const rotaState = location.state?.rota ?? location.state ?? {}
 
-  useEffect(() => {
-    const handleResize = () => setIsDesktop(window.innerWidth >= 768)
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const dadosRota = {
+    destino: {
+      rua: rotaState.destino?.rua || DADOS_ROTA_PADRAO.destino.rua,
+      bairro: rotaState.destino?.bairro || DADOS_ROTA_PADRAO.destino.bairro,
+    },
+    distancia: rotaState.distancia || DADOS_ROTA_PADRAO.distancia,
+    tempo: rotaState.tempo || DADOS_ROTA_PADRAO.tempo,
+    contato: {
+      nome: rotaState.contato?.nome || DADOS_ROTA_PADRAO.contato.nome,
+      telefone: rotaState.contato?.telefone || DADOS_ROTA_PADRAO.contato.telefone,
+    },
+  }
 
   function handleVoltar() {
-    navigate(-1)
+    if (window.history.length > 1) {
+      navigate(-1)
+    } else {
+      navigate('/minhas-coletas')
+    }
   }
 
   function handleLigar() {
@@ -37,162 +50,157 @@ function VisualizarRota() {
     const enderecoEncoded = encodeURIComponent(
       `${dadosRota.destino.rua}, ${dadosRota.destino.bairro}`
     )
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${enderecoEncoded}`, '_blank')
+    window.open(
+      `https://www.google.com/maps/dir/?api=1&destination=${enderecoEncoded}`,
+      '_blank',
+      'noopener,noreferrer'
+    )
   }
 
-  const PainelConteudo = () => (
-    <div className="rota-painel">
-      <header className="rota-painel__header">
-        <button className="rota-painel__btn-voltar" onClick={handleVoltar}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M12 5l-7 7 7 7" />
-          </svg>
-          <span>Visualizar rota</span>
-        </button>
-      </header>
-
-      {/* Mapa simulado */}
-      <div className="rota-mapa">
-        <div className="rota-mapa__fundo">
-          <svg className="rota-mapa__grade" viewBox="0 0 340 200" xmlns="http://www.w3.org/2000/svg">
-            {[30, 70, 110, 150, 190].map(y => (
-              <line key={y} x1="0" y1={y} x2="340" y2={y} stroke="#d1d5db" strokeWidth="1" />
-            ))}
-            {[50, 110, 170, 230, 290].map(x => (
-              <line key={x} x1={x} y1="0" x2={x} y2="200" stroke="#d1d5db" strokeWidth="1" />
-            ))}
-            <line x1="0" y1="110" x2="340" y2="110" stroke="#b0b8c1" strokeWidth="4" />
-            <line x1="170" y1="0" x2="170" y2="200" stroke="#b0b8c1" strokeWidth="4" />
-            <polyline
-              points="60,60 60,110 170,110 170,155"
-              fill="none"
-              stroke="#22c55e"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray="8 4"
-            />
-          </svg>
-
-          <div className="rota-mapa__origem">
-            <div className="rota-mapa__origem-dot" />
-          </div>
-
-          <div className="rota-mapa__pin">
-            <svg viewBox="0 0 24 24" width="36" height="36" fill="#22c55e">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
-              <circle cx="12" cy="9" r="2.5" fill="white" />
-            </svg>
-          </div>
-
-          <p className="rota-mapa__label">Mapa de navegação</p>
-          <p className="rota-mapa__sublabel">Integração com app de mapas</p>
-        </div>
-      </div>
-
-      {/* Infos */}
-      <div className="rota-info">
-        <div className="rota-info__secao">
-          <div className="rota-info__linha">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2" width="16" height="16">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            <span className="rota-info__label">Destino</span>
-          </div>
-          <p className="rota-info__valor">{dadosRota.destino.rua}</p>
-          <p className="rota-info__sub">{dadosRota.destino.bairro}</p>
-        </div>
-
-        <div className="rota-info__divider" />
-
-        <div className="rota-info__metricas">
-          <span className="rota-info__metrica">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="15" height="15">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-            {dadosRota.distancia}
-          </span>
-          <span className="rota-info__metrica">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="15" height="15">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            {dadosRota.tempo}
-          </span>
-        </div>
-
-        <div className="rota-info__divider" />
-
-        <div className="rota-info__contato">
-          <div>
-            <p className="rota-info__label">Contato</p>
-            <p className="rota-info__valor">{dadosRota.contato.nome}</p>
-            <p className="rota-info__sub">{dadosRota.contato.telefone}</p>
-          </div>
-          <button className="rota-info__btn-ligar" onClick={handleLigar}>
-            <svg viewBox="0 0 24 24" fill="white" width="20" height="20">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.22h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.8a16 16 0 0 0 6.29 6.29l.96-.96a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div className="rota-footer">
-        <button className="rota-footer__btn" onClick={handleNavegar}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" width="18" height="18">
-            <line x1="22" y1="2" x2="11" y2="13" />
-            <polygon points="22 2 15 22 11 13 2 9 22 2" />
-          </svg>
-          Iniciar navegação
-        </button>
-      </div>
-    </div>
-  )
-
   return (
-    <div className="rota-page">
-      {isDesktop && (
-        <aside className="rota-page__lateral">
-          <div className="rota-page__lateral-logo">
-            <div className="rota-page__lateral-logo-icone">
-              <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
-                <path d="M21 3C10 4 4 10 3 21c11-1 17-7 18-18z" />
-              </svg>
+    <AppLayout fullWidth>
+      <div className="vr-page-content">
+        <PageHeader
+          eyebrow="Coletas / Rota"
+          title="Visualizar rota"
+          subtitle="Acompanhe o trajeto até o ponto de coleta e inicie a navegação."
+          actions={
+            <Button variant="secondary" icon={<ArrowLeft size={16} />} onClick={handleVoltar}>
+              Voltar
+            </Button>
+          }
+        />
+
+        <div className="vr-grid">
+          <div className="vr-principal">
+            <section className="vr-card vr-mapa-card">
+              <header className="vr-mapa-card__topo">
+                <div className="vr-mapa-card__titulo">
+                  <Route size={18} aria-hidden="true" />
+                  <div>
+                    <h2>Mapa de navegação</h2>
+                    <p>Integração com aplicativo de mapas</p>
+                  </div>
+                </div>
+              </header>
+
+              <div className="vr-mapa">
+                <svg
+                  className="vr-mapa__grade"
+                  viewBox="0 0 340 200"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {[30, 70, 110, 150, 190].map((y) => (
+                    <line
+                      key={y}
+                      x1="0"
+                      y1={y}
+                      x2="340"
+                      y2={y}
+                      className="vr-mapa__linha-secundaria"
+                    />
+                  ))}
+                  {[50, 110, 170, 230, 290].map((x) => (
+                    <line
+                      key={x}
+                      x1={x}
+                      y1="0"
+                      x2={x}
+                      y2="200"
+                      className="vr-mapa__linha-secundaria"
+                    />
+                  ))}
+                  <line x1="0" y1="110" x2="340" y2="110" className="vr-mapa__via-principal" />
+                  <line x1="170" y1="0" x2="170" y2="200" className="vr-mapa__via-principal" />
+                  <polyline
+                    points="60,60 60,110 170,110 170,155"
+                    className="vr-mapa__trajeto"
+                  />
+                </svg>
+
+                <div className="vr-mapa__origem" aria-hidden="true" />
+
+                <div className="vr-mapa__pin" aria-hidden="true">
+                  <MapPin size={22} aria-hidden="true" />
+                </div>
+              </div>
+
+              <div className="vr-mapa__legenda">
+                <span className="vr-mapa__legenda-item">
+                  <span className="vr-mapa__legenda-ponto vr-mapa__legenda-ponto--origem" aria-hidden="true" />
+                  Sua localização
+                </span>
+                <span className="vr-mapa__legenda-item">
+                  <span className="vr-mapa__legenda-ponto vr-mapa__legenda-ponto--destino" aria-hidden="true" />
+                  Ponto de coleta
+                </span>
+              </div>
+            </section>
+
+            <div className="vr-stats">
+              <StatCard
+                icon={<Route size={20} />}
+                value={dadosRota.distancia}
+                label="Distância estimada"
+                tone="blue"
+              />
+              <StatCard
+                icon={<Clock size={20} />}
+                value={dadosRota.tempo}
+                label="Tempo estimado"
+                tone="green"
+              />
             </div>
-            EcoCiclo
           </div>
 
-          <div>
-            <p className="rota-page__lateral-tag">Coleta ativa</p>
-            <h2 className="rota-page__lateral-titulo">
-              Navegando até<br />
-              <span>o destino</span>
-            </h2>
-            <p className="rota-page__lateral-desc">
-              Siga a rota indicada para chegar ao ponto de coleta com segurança.
-            </p>
-          </div>
+          <div className="vr-lateral">
+            <section className="vr-card">
+              <div className="vr-card__titulo">
+                <MapPin size={18} aria-hidden="true" />
+                <h2>Destino</h2>
+              </div>
 
-          <div className="rota-page__lateral-stats">
-            <div>
-              <div className="rota-page__lateral-stat-valor">{dadosRota.distancia}</div>
-              <div className="rota-page__lateral-stat-label">Distância</div>
-            </div>
-            <div>
-              <div className="rota-page__lateral-stat-valor">{dadosRota.tempo}</div>
-              <div className="rota-page__lateral-stat-label">Tempo est.</div>
-            </div>
-          </div>
-        </aside>
-      )}
+              <div className="vr-destino">
+                <p className="vr-destino__rua">{dadosRota.destino.rua}</p>
+                <p className="vr-destino__bairro">{dadosRota.destino.bairro}</p>
+              </div>
 
-      <main className={`rota-page__content ${isDesktop ? 'rota-page__content--desktop' : 'rota-page__content--mobile'}`}>
-        <PainelConteudo />
-      </main>
-    </div>
+              <Button
+                icon={<Route size={16} />}
+                onClick={handleNavegar}
+                className="vr-btn-full"
+              >
+                Iniciar navegação
+              </Button>
+            </section>
+
+            <section className="vr-card">
+              <h2>Contato</h2>
+
+              <div className="vr-contato">
+                <span className="vr-contato__icone" aria-hidden="true">
+                  <User size={20} aria-hidden="true" />
+                </span>
+                <div className="vr-contato__dados">
+                  <strong>{dadosRota.contato.nome}</strong>
+                  <span>{dadosRota.contato.telefone}</span>
+                </div>
+              </div>
+
+              <Button
+                variant="secondary"
+                icon={<Phone size={16} />}
+                onClick={handleLigar}
+                className="vr-btn-full"
+              >
+                Ligar para contato
+              </Button>
+            </section>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
   )
 }
 

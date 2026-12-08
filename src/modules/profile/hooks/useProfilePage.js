@@ -1,253 +1,229 @@
-import { useState, useEffect } from 'react'
-import { useAuth } from '../../../context/AuthContext'
-import { api } from '../../../shared/services/api'
-import { listarAvaliacoes } from '../../feedback/services/avaliacaoService'
+import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import { api } from '../../../shared/services/api';
 
-async function contarColetasConcluidas(coletorId) {
-  const rotas = [
-    `/api/agendamentos/coletor/${coletorId}`,
-    `/api/agendamentos?coletorId=${coletorId}`,
-  ]
+const STORAGE_NOTIFICACOES_KEY = 'ecoCicloNotificacoes';
 
-  for (const rota of rotas) {
-    try {
-      const response = await api.get(rota)
-      const dados = Array.isArray(response.data) ? response.data : []
-      return dados.filter(
-        (item) =>
-          String(item?.coletorId) === String(coletorId) &&
-          item?.status === 'CONCLUIDO'
-      ).length
-    } catch {
-      // tenta a proxima rota
-    }
+export function normalizarPerfil(perfil) {
+  const valor = String(perfil || 'DOADOR').trim().toUpperCase();
+  if (valor === 'ADMINISTRADOR' || valor === 'ADMIN') return 'ADMINISTRADOR';
+  if (valor === 'COLETOR') return 'COLETOR';
+  return 'DOADOR';
+}
+
+export function mapearTipoPerfil(perfil) {
+  const codigo = normalizarPerfil(perfil);
+  if (codigo === 'ADMINISTRADOR') return 'Administrador';
+  if (codigo === 'COLETOR') return 'Coletor';
+  return 'Doador';
+}
+
+export function gerarIniciais(nome) {
+  const partes = String(nome || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (partes.length === 0) return 'US';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+export function formatarTelefoneExibicao(valor) {
+  const digitos = String(valor || '').replace(/\D/g, '').slice(0, 11);
+  if (!digitos) return 'Não informado';
+  if (digitos.length === 11) {
+    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+  }
+  if (digitos.length === 10) {
+    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+  }
+  return String(valor).trim();
+}
+
+export function extrairPontos(usuario) {
+  const candidatos = [
+    usuario?.pontuacao,
+    usuario?.pontos,
+    usuario?.saldoPontos,
+    usuario?.pontosAcumulados,
+    usuario?.totalPontos,
+    usuario?.coletasPontos,
+  ];
+
+  const encontrado = candidatos.find(
+    (valor) => valor !== undefined && valor !== null && valor !== ''
+  );
+  const numero = Number(encontrado);
+  return Number.isFinite(numero) && numero >= 0 ? numero : 0;
+}
+
+export function formatarMembroDesde(dataBruta) {
+  if (!dataBruta) return null;
+  const data = new Date(dataBruta);
+  if (Number.isNaN(data.getTime())) return null;
+
+  const mes = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(data);
+  const mesCapitalizado = mes.charAt(0).toUpperCase() + mes.slice(1);
+  return `${mesCapitalizado} de ${data.getFullYear()}`;
+}
+
+export function normalizarAssociacao(associacao) {
+  if (!associacao) return null;
+
+  if (typeof associacao === 'string') {
+    return {
+      id: '',
+      nome: associacao,
+      cnpj: '',
+    };
   }
 
+  return {
+    id: associacao.id || '',
+    nome: associacao.nome || associacao.razaoSocial || 'Associação não informada',
+    cnpj: associacao.cnpj || '',
+  };
+}
+
+function lerPreferenciaNotificacoes() {
   try {
-    const response = await api.get('/api/agendamentos')
-    const dados = Array.isArray(response.data) ? response.data : []
-    return dados.filter(
-      (item) =>
-        String(item?.coletorId) === String(coletorId) &&
-        item?.status === 'CONCLUIDO'
-    ).length
+    const salvo = localStorage.getItem(STORAGE_NOTIFICACOES_KEY);
+    if (salvo === null) return true;
+    return salvo === 'true';
   } catch {
-    return null
+    return true;
   }
 }
 
-export function useProfilePage() {
-  const { user } = useAuth()
+function montarUsuarioNormalizado(dados, extras = {}) {
+  const base = dados || {};
+  const perfilCodigo = normalizarPerfil(base.perfil);
+  const tipoUsuario = mapearTipoPerfil(perfilCodigo);
 
-  const normalizarAssociacao = (associacao) => {
-    if (!associacao) return null
-
-    if (typeof associacao === 'string') {
-      return {
-        id: '',
-        nome: associacao,
-        cnpj: '',
-      }
-    }
-
-    return {
-      id: associacao.id || '',
-      nome: associacao.nome || associacao.razaoSocial || 'Associacao nao informada',
-      cnpj: associacao.cnpj || '',
-    }
-  }
-  
- 
-  const defaultUser = user || {
-    nome: 'Carregando...',
-    email: '',
-    telefone: '',
-    avatar: null,
-    avaliacao: 0,
-    coletas: 0,
-    perfil: 'DOADOR',
-    associacao: null
-  }
-
-  const mapearTipo = (tipo) => {
-    if (tipo === 'ADMINISTRADOR') return 'Administrador';
-    if (tipo === 'COLETOR') return 'Coletor';
-    return 'Doador';
+  return {
+    id: base.id ?? null,
+    nome: base.nome || 'Usuário',
+    email: base.email || '',
+    telefone: base.telefone || '',
+    telefoneFormatado: formatarTelefoneExibicao(base.telefone),
+    cpf: base.cpf || '',
+    perfil: perfilCodigo,
+    tipoUsuario,
+    avatar: base.avatar || base.avatarUrl || null,
+    pontos: perfilCodigo === 'DOADOR' ? extrairPontos(base) : 0,
+    avaliacao: extras.avaliacao ?? Number(base.avaliacao || 0),
+    totalAvaliacoes: extras.totalAvaliacoes ?? Number(base.totalAvaliacoes || 0),
+    coletas: extras.coletas ?? Number(base.coletas || 0),
+    ultimaAvaliacao: extras.ultimaAvaliacao ?? base.ultimaAvaliacao ?? null,
+    associacao: normalizarAssociacao(
+      base.associacao || base.associacaoDto || base.coletor?.associacao
+    ),
+    membroDesde: formatarMembroDesde(
+      base.dataCriacao || base.createdAt || base.criadoEm
+    ),
   };
+}
 
- 
-  const [tipoUsuario, setTipoUsuario] = useState(mapearTipo(defaultUser.perfil))
-  
-  const [usuario, setUsuario] = useState({
-    ...defaultUser,
-    tipoUsuario: mapearTipo(defaultUser.perfil) 
-  })
+export function useProfilePage() {
+  const { user } = useAuth();
+
+  const [usuario, setUsuario] = useState(() => montarUsuarioNormalizado(user));
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [notificacoesAtivas, setNotificacoesAtivas] = useState(lerPreferenciaNotificacoes);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const recarregar = useCallback(() => {
+    setReloadTick((prev) => prev + 1);
+  }, []);
+
+  const alternarNotificacoes = useCallback(() => {
+    setNotificacoesAtivas((prev) => {
+      const proximo = !prev;
+      try {
+        localStorage.setItem(STORAGE_NOTIFICACOES_KEY, String(proximo));
+      } catch {
+        // Ignora indisponibilidade de storage em ambientes restritos.
+      }
+      return proximo;
+    });
+  }, []);
 
   useEffect(() => {
     if (user) {
-       const tipo = mapearTipo(user.perfil);
-       setTipoUsuario(tipo);
-       setUsuario({
-         ...user,
-         tipoUsuario: tipo,
-         avaliacao: user.avaliacao || 0,
-         coletas: user.coletas || 0,
-         totalAvaliacoes: user.totalAvaliacoes || 0,
-         ultimaAvaliacao: user.ultimaAvaliacao || null,
-         associacao: normalizarAssociacao(user.associacao || user.associacaoDto || user.coletor?.associacao)
-       });
-    }
-  }, [user])
-
-  useEffect(() => {
-    let ativo = true;
-
-    async function carregarAvaliacoesDoColetor() {
-      if (!user?.id || mapearTipo(user.perfil) !== 'Coletor') {
-        return;
-      }
-
-      try {
-        const avaliacoes = await listarAvaliacoes();
-        const filtradas = avaliacoes.filter((avaliacao) => String(avaliacao?.coletorId) === String(user.id));
-
-        const total = filtradas.length;
-        const media = total > 0
-          ? filtradas.reduce((acc, item) => acc + Number(item.nota || 0), 0) / total
-          : 0;
-
-        const ultimaAvaliacao = filtradas
-          .slice()
-          .sort((a, b) => new Date(b.data || 0) - new Date(a.data || 0))[0] || null;
-
-        if (ativo) {
-          setUsuario((prev) => ({
-            ...prev,
-            avaliacao: Number(media.toFixed(1)),
-            totalAvaliacoes: total,
-            ultimaAvaliacao: ultimaAvaliacao
-              ? {
-                  comentario: ultimaAvaliacao.comentario || '',
-                  nota: Number(ultimaAvaliacao.nota || 0),
-                  data: ultimaAvaliacao.data || '',
-                }
-              : null,
-          }));
-        }
-      } catch {
-        // Mantém os valores já carregados do usuário caso a API falhe.
-      }
-    }
-
-    carregarAvaliacoesDoColetor();
-
-    return () => {
-      ativo = false;
-    };
-  }, [user?.id, user?.perfil]);
-
-  useEffect(() => {
-    let ativo = true;
-
-    async function carregarTotalColetas() {
-      if (!user?.id || mapearTipo(user.perfil) !== 'Coletor') {
-        return;
-      }
-
-      const total = await contarColetasConcluidas(user.id);
-      if (!ativo || total == null) return;
-
       setUsuario((prev) => ({
         ...prev,
-        coletas: total,
+        ...montarUsuarioNormalizado(user),
       }));
     }
+  }, [user]);
 
-    carregarTotalColetas();
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarPerfil() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const respostaMe = await api.get('/api/usuarios/me').catch(() => null);
+        if (!ativo) return;
+
+        const dadosBase = respostaMe?.data || user || null;
+        if (!dadosBase) {
+          setError('Não foi possível carregar os dados do perfil.');
+          return;
+        }
+
+        const perfilCodigo = normalizarPerfil(dadosBase.perfil);
+
+        if (perfilCodigo === 'COLETOR') {
+          setUsuario(
+            montarUsuarioNormalizado(dadosBase, {
+              avaliacao: Number(Number(dadosBase.avaliacaoMedia || 0).toFixed(1)),
+              totalAvaliacoes: Number(dadosBase.totalAvaliacoes || 0),
+              coletas: Number(dadosBase.totalColetasConcluidas || 0),
+              ultimaAvaliacao: null,
+            })
+          );
+          return;
+        }
+
+        setUsuario(montarUsuarioNormalizado(dadosBase));
+      } catch {
+        if (ativo && !user) {
+          setError('Não foi possível carregar os dados do perfil.');
+        }
+      } finally {
+        if (ativo) {
+          setLoading(false);
+        }
+      }
+    }
+
+    carregarPerfil();
 
     return () => {
       ativo = false;
     };
-  }, [user?.id, user?.perfil]);
+  }, [user, reloadTick]);
 
-  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 768)
-
-  // Configurações para Coletor
-  const configracoesColetor = [
-    {
-      id: 'meus-enderecos',
-      label: 'Gerenciar endereços',
-      icon: 'map',
-      action: 'onMeusEnderecos'
-    },
-    {
-      id: 'novo-endereco',
-      label: 'Adicionar novo endereço',
-      icon: 'plus',
-      action: 'onNovoEndereco'
-    },
-    {
-      id: 'minhas-coletas',
-      label: 'Minhas coletas',
-      icon: 'box',
-      action: 'onMinhasColetas'
-    },
-    {
-      id: 'minhas-avaliacoes',
-      label: 'Minhas avaliações',
-      icon: 'star',
-      action: 'onMinhasAvaliacoes'
-    }
-  ]
-
-  // Configurações para Administrador
-  const configuracoesAdministrador = [
-    {
-      id: 'gerenciar-recompensas',
-      label: 'Gerenciar Recompensas',
-      icon: 'star',
-      action: 'onGerenciarRecompensas'
-    },
-    {
-      id: 'gerenciar-associacoes',
-      label: 'Gerenciar Associações',
-      icon: 'users',
-      action: 'onGerenciarAssociacoes'
-    }
-  ]
-
-  // Configurações para Doador
-  const configuracoesDoador = [
-    {
-      id: 'meus-enderecos',
-      label: 'Gerenciar endereços',
-      icon: 'map',
-      action: 'onMeusEnderecos'
-    },
-    {
-      id: 'novo-endereco',
-      label: 'Adicionar novo endereço',
-      icon: 'plus',
-      action: 'onNovoEndereco'
-    }
-  ]
-
-  
-  const getConfiguracoes = () => {
-    if (tipoUsuario === 'Administrador') return configuracoesAdministrador;
-    if (tipoUsuario === 'Coletor') return configracoesColetor;
-    return configuracoesDoador;
-  }
+  const perfilCodigo = usuario.perfil;
+  const tipoUsuario = usuario.tipoUsuario;
+  const iniciais = gerarIniciais(usuario.nome);
 
   return {
     usuario,
     setUsuario,
+    iniciais,
+    perfilCodigo,
     tipoUsuario,
-    isDesktop,
-    setIsDesktop,
-    configuracoes: getConfiguracoes(),
-    configracoesColetor,
-    configuracoesAdministrador,
-    configuracoesDoador
-  }
+    loading,
+    error,
+    notificacoesAtivas,
+    alternarNotificacoes,
+    recarregar,
+  };
 }

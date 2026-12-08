@@ -1,539 +1,93 @@
-/* src/modules/collector/styles/CollectorDashboard.css */
-
-.collector-dashboard-main {
-  flex: 1;
-  background-color: #F8F9FA;
-  height: 100vh;
-  overflow-y: auto;
-  font-family: var(--sans);
+.cdash-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
-.collector-dashboard-container {
-  padding: 16px 20px 40px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-/* Top Header */
-.top-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.top-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-  margin: 0;
-}
-
-.icon-button {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #374151;
-  padding: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: background-color 0.2s ease;
-}
-
-.icon-button:hover {
-  background-color: rgba(0, 0, 0, 0.06);
-}
-
-/* === Popover de Notificações === */
-.notification-wrapper {
-  position: relative;
-}
-
-.notification-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 300px;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
-  border: 1px solid #E5E7EB;
-  z-index: 1000;
-  overflow: hidden;
-  animation: popoverFadeIn 0.2s ease-out;
-}
-
-@keyframes popoverFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.notification-popover-header {
-  padding: 14px 16px;
-  border-bottom: 1px solid #F3F4F6;
-}
-
-.notification-popover-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.notification-popover-body {
-  padding: 24px 16px;
-}
-
-.notification-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-}
-
-.notification-empty-icon {
-  color: #D1D5DB;
-}
-
-.notification-empty p {
-  font-size: 13px;
-  color: #9CA3AF;
-  margin: 0;
-}
-
-/* Greeting Section */
-.greeting-section {
-  margin-bottom: 24px;
-  text-align: left;
-}
-
-.greeting-title {
-  font-size: 20px;
+.cdash-de5 {
+  font-size: var(--text-sm);
   font-weight: 500;
-  color: #1F2937;
-  margin: 0 0 6px 0;
-  letter-spacing: -0.3px;
+  color: var(--color-text-muted);
 }
 
-.greeting-subtitle {
-  font-size: 13px;
-  color: #6B7280;
-  font-weight: 400;
-  margin: 0;
-}
-
-/* Statistics section */
-.collector-dashboard-stats {
+.cdash-banner {
   display: flex;
-  gap: 12px;
-  width: 100%;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
 }
 
-.stat-card {
+.cdash-banner > div {
   flex: 1;
-  background: #FFFFFF;
-  border-radius: 14px;
-  padding: 16px 14px;
+}
+
+.cdash-banner strong {
+  color: var(--color-text);
+}
+
+.cdash-banner p {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.cdash-banner__icone {
+  display: inline-flex;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary-strong);
+}
+
+.cdash-banner__botao,
+.cdash-banner__botao:hover:not(:disabled) {
+  background: var(--color-primary-strong);
+}
+
+.cdash-secao {
   display: flex;
   align-items: center;
-  gap: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  border: 1px solid #E5E7EB;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  min-width: 110px;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-}
-
-.stat-icon-naked {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.stat-icon-naked.green {
-  color: #22C55E;
-}
-
-.stat-icon-naked.blue {
-  color: #3B82F6;
-}
-
-.stat-icon-naked.yellow {
-  color: #F59E0B;
-}
-
-.stat-info {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: left;
-}
-
-.stat-label {
-  font-size: 11px;
-  font-weight: 500;
-  color: #6B7280;
-  margin-bottom: 2px;
-}
-
-.stat-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-  line-height: 1.1;
-}
-
-/* === Botão Ver Coletas Disponíveis === */
-.btn-buscar-coletas {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 14px 24px;
-  margin-top: 20px;
-  margin-bottom: 28px;
-  background: linear-gradient(135deg, #22C55E, #16A34A);
-  color: #fff;
-  border: none;
-  border-radius: 14px;
-  font-size: 15px;
-  font-weight: 600;
-  font-family: var(--sans);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);
-}
-
-.btn-buscar-coletas:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(34, 197, 94, 0.4);
-  background: linear-gradient(135deg, #16A34A, #15803D);
-}
-
-.btn-buscar-coletas:active {
-  transform: translateY(0);
-  box-shadow: 0 1px 4px rgba(34, 197, 94, 0.3);
-}
-
-/* === Acesso provisório ao painel do doador === */
-.btn-acesso-doador {
-  width: fit-content;
-  margin: -14px 0 24px auto;
-  padding: 9px 13px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-
-  border: 1px solid #D1FAE5;
-  border-radius: 10px;
-
-  background: #F0FDF4;
-  color: #15803D;
-
-  font-size: 12px;
-  font-weight: 600;
-  font-family: var(--sans);
-
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.btn-acesso-doador:hover {
-  background: #DCFCE7;
-  border-color: #86EFAC;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.12);
-}
-
-.btn-acesso-doador:active {
-  transform: translateY(0);
-  box-shadow: none;
-}
-
-.btn-acesso-doador svg {
-  flex-shrink: 0;
-}
-
-/* === Seção Minhas Coletas === */
-.minhas-coletas-section {
-  margin-top: 0;
-}
-
-.minhas-coletas-header {
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3);
 }
 
-.minhas-coletas-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #111827;
+.cdash-secao h2 {
   margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text);
 }
 
-.ver-todas-btn {
-  display: flex;
-  align-items: center;
-  gap: 2px;
+.cdash-ver-todas {
+  padding: 0;
+  border: none;
   background: none;
-  border: none;
-  color: #22C55E;
-  font-size: 13px;
-  font-weight: 500;
-  font-family: var(--sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary-strong);
   cursor: pointer;
-  padding: 4px 0;
-  transition: color 0.2s ease;
 }
 
-.ver-todas-btn:hover {
-  color: #16A34A;
+.cdash-ver-todas:hover {
+  text-decoration: underline;
 }
 
-/* === Card de Coleta === */
-.coletas-list {
+.cdash-celula {
   display: flex;
   flex-direction: column;
-  gap: 14px;
 }
 
-.coleta-card {
-  background: #fff;
-  border-radius: 14px;
-  padding: 18px;
-  border: 1px solid #E5E7EB;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.coleta-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.coleta-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.coleta-tipo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.coleta-tipo-icon {
-  color: #22C55E;
-}
-
-.coleta-tipo-text {
-  font-size: 15px;
-  font-weight: 600;
-  color: #111827;
-}
-
-/* Badges de status */
-.coleta-status {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 20px;
-  letter-spacing: 0.2px;
-}
-
-.status-agendada {
-  background-color: #FEF3C7;
-  color: #92400E;
-}
-
-.status-coletada {
-  background-color: #D1FAE5;
-  color: #065F46;
-}
-
-/* Detalhes da coleta */
-.coleta-detalhes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #F3F4F6;
-}
-
-.coleta-detalhe-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #6B7280;
-}
-
-.coleta-detalhe-item svg {
-  color: #9CA3AF;
-  flex-shrink: 0;
-}
-
-/* Rodapé do card */
-.coleta-card-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.coleta-doador {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #374151;
-}
-
-/* ================================================
-   Responsive adjustments
-   ================================================ */
-
-@media (max-width: 1024px) {
-  .collector-dashboard-stats {
-    flex-wrap: wrap;
-  }
-  .stat-card {
-    flex: 1 1 calc(33.333% - 12px);
-  }
+.cdash-celula span {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 768px) {
-  .collector-dashboard-main {
-    padding-bottom: 80px;
-  }
-
-  .collector-dashboard-container {
-    padding: 16px 16px 24px;
-  }
-
-  .top-title {
-    font-size: 16px;
-  }
-
-  .greeting-title {
-    font-size: 18px;
-  }
-
-  .greeting-subtitle {
-    font-size: 12px;
-  }
-
-  .collector-dashboard-stats {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 12px;
-    scroll-snap-type: x mandatory;
-    gap: 12px;
-    -webkit-overflow-scrolling: touch;
-
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .collector-dashboard-stats::-webkit-scrollbar {
-    display: none;
-  }
-
-  .stat-card {
-    flex: 0 0 auto;
-    width: 30%;
-    min-width: 105px;
-    scroll-snap-align: center;
-    padding: 14px 12px;
-  }
-
-  .stat-label {
-    font-size: 10px;
-  }
-
-  .stat-value {
-    font-size: 16px;
-  }
-
-  .stat-icon-naked svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .btn-buscar-coletas {
-    font-size: 14px;
-    padding: 13px 20px;
-    margin-top: 16px;
-    margin-bottom: 24px;
-  }
-
-  .notification-popover {
-    width: 260px;
-    right: -8px;
-  }
-
-  .coleta-card {
-    padding: 14px;
-  }
-
-  .coleta-tipo-text {
-    font-size: 14px;
-  }
-
-  .coleta-detalhe-item {
-    font-size: 12px;
-  }
-
-  .coleta-doador {
-    font-size: 11px;
-  }
-
-  .btn-acesso-doador {
-    width: 100%;
-    margin: -12px 0 22px;
-    padding: 10px 14px;
-  }
-}
-
-/* Telas muito pequenas */
-@media (max-width: 360px) {
-  .notification-popover {
-    width: 240px;
-    right: -12px;
-  }
-
-  .stat-card {
-    min-width: 95px;
-    width: 28%;
-  }
-
-  .btn-buscar-coletas {
-    font-size: 13px;
-    padding: 12px 16px;
+  .cdash-stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

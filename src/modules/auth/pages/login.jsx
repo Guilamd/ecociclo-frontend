@@ -1,10 +1,8 @@
 import "../styles/login.css";
 import { useLogin } from "../hooks/useLogin";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function Login() {
-  const navigate = useNavigate();
-
   const {
     showPwd,
     setShowPwd,

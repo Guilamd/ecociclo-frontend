@@ -1,0 +1,61 @@
+@import '../Modal/Modal.css';
+
+.confirm {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.confirm__close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: inline-flex;
+  padding: var(--space-1);
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.confirm__icon {
+  display: inline-flex;
+  padding: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.confirm__icon--primary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.confirm__title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.confirm__message {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.confirm__body {
+  margin-top: var(--space-4);
+  text-align: left;
+}
+
+.confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}

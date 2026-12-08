@@ -12,5 +12,5 @@
 ## Checklist
 - [ ] Branch saiu da `develop` e o PR aponta para a `develop`
 - [ ] Critério de aceite do card foi atendido
-- [ ] `npm run build` passa
+- [ ] `npm test` e `npm run build` passam
 - [ ] Mexi só no escopo da task

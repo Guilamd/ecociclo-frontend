@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import { listarAvaliacoes } from "../services/avaliacaoService";
+import { api } from "../../../shared/services/api";
 
 function formatarData(valor) {
-  if (!valor) return "Data nao informada";
+  if (!valor) return "Data não informada";
 
   const data = new Date(valor);
-  if (Number.isNaN(data.getTime())) return "Data nao informada";
+  if (Number.isNaN(data.getTime())) return "Data não informada";
 
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -17,9 +18,26 @@ function formatarData(valor) {
   }).format(data);
 }
 
+const MENSAGEM_ERRO_PADRAO =
+  "Não foi possível carregar as avaliações. Tente novamente em instantes.";
+
+function traduzirErroListagem(erro) {
+  const bruto =
+    erro?.response?.data?.message ||
+    erro?.response?.data?.error ||
+    "";
+  const texto = String(bruto).trim();
+
+  if (!texto || /(sql|exception|hibernate|stack|jpa)/i.test(texto)) {
+    return MENSAGEM_ERRO_PADRAO;
+  }
+
+  return texto;
+}
+
 function normalizarAvaliacao(avaliacao) {
   const agendamentoId = String(avaliacao.agendamentoId || "");
-  const titulo = agendamentoId ? `Agendamento #${agendamentoId.slice(0, 8)}` : "Avaliacao recebida";
+  const titulo = agendamentoId ? `Agendamento #${agendamentoId.slice(0, 8)}` : "Avaliação recebida";
 
   return {
     id: avaliacao.id,
@@ -30,7 +48,7 @@ function normalizarAvaliacao(avaliacao) {
     agendamentoId,
     doadorId: avaliacao.doadorId || "",
     coletorId: avaliacao.coletorId || "",
-    tipo: "Avaliacao recebida",
+    tipo: "Avaliação recebida",
     coletor: titulo,
     titulo,
     subtitulo: agendamentoId ? `Vinculada ao agendamento ${agendamentoId.slice(0, 8)}` : "",
@@ -43,6 +61,7 @@ export function useMinhasAvaliacoes() {
   const [avaliacoes, setAvaliacoes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [resumoDoPerfil, setResumoDoPerfil] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const recarregar = () => setReloadKey((valor) => valor + 1);
@@ -76,12 +95,22 @@ export function useMinhasAvaliacoes() {
         }
       } catch (erro) {
         if (!ativo) return;
-        const mensagem =
-          erro.response?.data?.message ||
-          erro.response?.data?.error ||
-          "Nao foi possivel carregar as avaliacoes.";
-        setError(mensagem);
         setAvaliacoes([]);
+
+        // A lista de avaliações é restrita ao administrador. Para o coletor, o back
+        // entrega só a média e o total no /me.
+        if (erro?.response?.status === 403) {
+          const me = await api.get("/api/usuarios/me").catch(() => null);
+          if (!ativo) return;
+          setResumoDoPerfil({
+            total: Number(me?.data?.totalAvaliacoes || 0),
+            media: Number(me?.data?.avaliacaoMedia || 0),
+            comentarios: null,
+          });
+          return;
+        }
+
+        setError(traduzirErroListagem(erro));
       } finally {
         if (ativo) {
           setLoading(false);
@@ -110,7 +139,7 @@ export function useMinhasAvaliacoes() {
     });
   }, [avaliacoes, filtroAtivo]);
 
-  const resumo = useMemo(() => {
+  const resumoDaLista = useMemo(() => {
     const total = avaliacoes.length;
     const media = total > 0 ? avaliacoes.reduce((acc, item) => acc + item.nota, 0) / total : 0;
 
@@ -121,12 +150,15 @@ export function useMinhasAvaliacoes() {
     };
   }, [avaliacoes]);
 
+  const resumo = resumoDoPerfil ?? resumoDaLista;
+
   return {
     filtroAtivo,
     setFiltroAtivo,
     avaliacoes,
     avaliacoesFiltradas,
     resumo,
+    detalhesIndisponiveis: resumoDoPerfil !== null,
     loading,
     error,
     recarregar,

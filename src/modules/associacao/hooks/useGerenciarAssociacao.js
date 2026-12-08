@@ -1,95 +1,183 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { ENDERECO_VAZIO, validarEndereco } from '../../../shared/components/EnderecoForm/validarEndereco';
 import {
   atribuirColetorAssociacao,
   atualizarAssociacao,
+  buscarAssociacaoPorId,
   criarAssociacao,
   deletarAssociacao,
   listarAssociacoes,
   listarColetores,
   listarMembrosDaAssociacao,
-} from "../services/associacaoService";
+} from '../services/associacaoService';
+
+const ITENS_POR_PAGINA = 8;
 
 const FORM_VAZIO = {
-  nome: "",
-  cnpj: "",
-  logradouro: "",
-  bairro: "",
-  cidade: "",
-  estado: "",
-  cep: "",
+  nome: '',
+  cnpj: '',
+  endereco: { ...ENDERECO_VAZIO },
 };
 
-const normalizarEndereco = (endereco = {}) => ({
-  id: endereco.id || "",
-  logradouro: endereco.logradouro || "",
-  bairro: endereco.bairro || "",
-  cidade: endereco.cidade || "",
-  estado: endereco.estado || "",
-  cep: endereco.cep || "",
-});
+export const apenasDigitos = (valor) => String(valor ?? '').replace(/\D/g, '');
 
-const normalizarAssociacao = (associacao) => ({
-  id: associacao.id,
-  nome: associacao.nome || "",
-  cnpj: associacao.cnpj || "",
-  endereco: normalizarEndereco(associacao.endereco),
-  totalColetores: Number(associacao.totalColetores ?? 0),
-});
+export function mascaraCnpj(valor) {
+  const digitos = apenasDigitos(valor).slice(0, 14);
+  if (digitos.length <= 2) return digitos;
+  if (digitos.length <= 5) return `${digitos.slice(0, 2)}.${digitos.slice(2)}`;
+  if (digitos.length <= 8) return `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5)}`;
+  if (digitos.length <= 12) {
+    return `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8)}`;
+  }
+  return `${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8, 12)}-${digitos.slice(12)}`;
+}
 
-const normalizarColetor = (coletor) => ({
-  id: coletor.id,
-  nome: coletor.nome || "Coletor",
-  cpf: coletor.cpf || "",
-  telefone: coletor.telefone || "",
-  email: coletor.email || "",
-  perfil: coletor.perfil || "COLETOR",
-  pontuacao: coletor.pontuacao ?? null,
-  endereco: normalizarEndereco(coletor.endereco),
-  associacao: coletor.associacao
-    ? {
-        id: coletor.associacao.id || "",
-        nome: coletor.associacao.nome || "",
-        cnpj: coletor.associacao.cnpj || "",
-      }
-    : null,
-});
+export function formatarCnpjExibicao(valor) {
+  const formatado = mascaraCnpj(valor);
+  return formatado || 'Não informado';
+}
 
-const normalizarMembro = (membro) => normalizarColetor(membro);
+export function mascaraCep(valor) {
+  const digitos = apenasDigitos(valor).slice(0, 8);
+  return digitos.length > 5 ? `${digitos.slice(0, 5)}-${digitos.slice(5)}` : digitos;
+}
 
-const formatarEndereco = (endereco) => {
-  if (!endereco) return "Endereco nao informado";
+export function isAssociacaoAtiva(associacao) {
+  if (typeof associacao?.ativa === 'boolean') return associacao.ativa;
+  return Number(associacao?.totalColetores ?? 0) > 0;
+}
 
-  const partes = [
-    endereco.logradouro,
-    endereco.bairro,
-    endereco.cidade,
-    endereco.estado,
-    endereco.cep,
-  ].filter(Boolean);
+export function extrairLogradouroENumero(endereco = {}) {
+  const logradouroBruto = String(endereco?.logradouro ?? '').trim();
+  const numeroExplicito = String(endereco?.numero ?? '').trim();
 
-  return partes.length > 0 ? partes.join(" - ") : "Endereco nao informado";
-};
+  if (numeroExplicito) {
+    return { logradouro: logradouroBruto, numero: numeroExplicito };
+  }
 
-const normalizarErro = (error) => {
+  const match = logradouroBruto.match(/^(.*?),\s*(\d+[A-Za-z0-9/-]*|S\/N)$/i);
+  if (match) {
+    return {
+      logradouro: match[1].trim(),
+      numero: match[2].trim(),
+    };
+  }
+
+  return { logradouro: logradouroBruto, numero: '' };
+}
+
+export function montarLogradouroComNumero(logradouro, numero) {
+  const rua = String(logradouro ?? '').trim();
+  const num = String(numero ?? '').trim();
+  if (!num) return rua;
+  if (!rua) return num;
+  if (new RegExp(`,\\s*${num.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i').test(rua)) {
+    return rua;
+  }
+  return `${rua}, ${num}`;
+}
+
+export function formatarCidadeUf(endereco = {}) {
+  const cidade = String(endereco?.cidade ?? '').trim();
+  const estado = String(endereco?.estado ?? '').trim().toUpperCase();
+  if (cidade && estado) return `${cidade}/${estado}`;
+  return cidade || estado || 'Cidade não informada';
+}
+
+export function formatarEnderecoTabela(endereco = {}) {
+  if (!endereco) return 'Endereço não informado';
+  const partesPrincipais = [endereco.logradouro, endereco.bairro].filter(Boolean).join(', ');
+  const cidadeUf = formatarCidadeUf(endereco);
+  if (partesPrincipais && cidadeUf !== 'Cidade não informada') {
+    return `${partesPrincipais} — ${cidadeUf}`;
+  }
+  return partesPrincipais || cidadeUf;
+}
+
+export function formatarEnderecoCompleto(endereco = {}) {
+  if (!endereco) return 'Endereço não informado';
+  const { logradouro, numero } = extrairLogradouroENumero(endereco);
+  const logradouroComNumero = montarLogradouroComNumero(logradouro, numero);
+  const primeiraParte = [logradouroComNumero, endereco.bairro].filter(Boolean).join(', ');
+  const cidadeEstado = [endereco.cidade, endereco.estado?.toUpperCase()].filter(Boolean).join(' - ');
+  const cepFormatado = mascaraCep(endereco.cep);
+  const partes = [primeiraParte, cidadeEstado, cepFormatado].filter(Boolean);
+  return partes.length > 0 ? partes.join(' · ') : 'Endereço não informado';
+}
+
+export function traduzirErroAssociacao(error) {
   const status = error?.response?.status;
-  const mensagem =
+  const mensagemApi =
     error?.response?.data?.message ||
     error?.response?.data?.mensagem ||
     error?.response?.data?.error;
 
-  if (mensagem) return mensagem;
-  if (status === 404) return "Associacao nao encontrada.";
-  if (status === 401 || status === 403) return "Voce nao tem permissao para gerenciar associacoes.";
-  return "Nao foi possivel concluir a operacao. Tente novamente.";
+  if (status === 401 || status === 403) {
+    return 'Você não tem permissão para gerenciar associações.';
+  }
+  if (status === 404) {
+    return 'Associação não encontrada.';
+  }
+  if (status === 409) {
+    return mensagemApi && !/exception|sql|constraint/i.test(mensagemApi)
+      ? mensagemApi
+      : 'Já existe uma associação cadastrada com este CNPJ.';
+  }
+  if (status === 400 && mensagemApi && !/exception|sql|constraint|trace/i.test(mensagemApi)) {
+    return mensagemApi;
+  }
+  if (!error?.response) {
+    return 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
+  }
+  return 'Não foi possível concluir a operação. Tente novamente.';
+}
+
+const normalizarEndereco = (endereco = {}) => {
+  const { logradouro, numero } = extrairLogradouroENumero(endereco);
+  return {
+    id: endereco?.id ?? '',
+    logradouro,
+    numero,
+    bairro: String(endereco?.bairro ?? '').trim(),
+    cidade: String(endereco?.cidade ?? '').trim(),
+    estado: String(endereco?.estado ?? '').trim().toUpperCase(),
+    cep: mascaraCep(endereco?.cep ?? ''),
+  };
 };
+
+const normalizarAssociacao = (associacao = {}) => {
+  const totalColetores = Number(associacao.totalColetores ?? 0);
+  return {
+    id: associacao.id,
+    nome: String(associacao.nome ?? '').trim(),
+    cnpj: mascaraCnpj(associacao.cnpj ?? ''),
+    endereco: normalizarEndereco(associacao.endereco),
+    totalColetores,
+    ativa: isAssociacaoAtiva(associacao),
+  };
+};
+
+const normalizarMembro = (membro = {}) => ({
+  id: membro.id,
+  nome: membro.nome || 'Coletor',
+  email: membro.email || '',
+  telefone: membro.telefone || '',
+  associacao: membro.associacao
+    ? {
+        id: membro.associacao.id ?? '',
+        nome: membro.associacao.nome ?? '',
+      }
+    : null,
+});
 
 export function useGerenciarAssociacao() {
   const [associacoes, setAssociacoes] = useState([]);
   const [coletores, setColetores] = useState([]);
   const [membros, setMembros] = useState([]);
-  const [associacaoAtiva, setAssociacaoAtiva] = useState(null);
+  const [associacaoDetalhes, setAssociacaoDetalhes] = useState(null);
   const [modalAberto, setModalAberto] = useState(false);
-  const [drawerAberto, setDrawerAberto] = useState(false);
+  const [detalhesAberto, setDetalhesAberto] = useState(false);
   const [form, setForm] = useState(FORM_VAZIO);
   const [erros, setErros] = useState({});
   const [editandoId, setEditandoId] = useState(null);
@@ -97,14 +185,17 @@ export function useGerenciarAssociacao() {
   const [carregandoDetalhes, setCarregandoDetalhes] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [removendoId, setRemovendoId] = useState(null);
-  const [atribuindoId, setAtribuindoId] = useState("");
-  const [coletorSelecionadoId, setColetorSelecionadoId] = useState("");
-  const [erro, setErro] = useState("");
-  const [busca, setBusca] = useState("");
+  const [paraExcluir, setParaExcluir] = useState(null);
+  const [atribuindo, setAtribuindo] = useState(false);
+  const [coletorSelecionadoId, setColetorSelecionadoId] = useState('');
+  const [erro, setErro] = useState('');
+  const [busca, setBusca] = useState('');
+  const [situacao, setSituacao] = useState('todas');
+  const [pagina, setPagina] = useState(1);
 
-  const carregarTudo = async () => {
+  const carregarTudo = useCallback(async () => {
     setCarregando(true);
-    setErro("");
+    setErro('');
 
     try {
       const [listaAssociacoes, listaColetores] = await Promise.all([
@@ -113,30 +204,93 @@ export function useGerenciarAssociacao() {
       ]);
 
       setAssociacoes(listaAssociacoes.map(normalizarAssociacao));
-      setColetores(listaColetores.map(normalizarColetor));
+      setColetores(listaColetores.map(normalizarMembro));
     } catch (error) {
-      setErro(normalizarErro(error));
+      setErro(traduzirErroAssociacao(error));
       setAssociacoes([]);
       setColetores([]);
     } finally {
       setCarregando(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     carregarTudo();
+  }, [carregarTudo]);
+
+  useEffect(() => {
+    setPagina(1);
+  }, [busca, situacao]);
+
+  const carregarMembrosEAtualizarAtiva = useCallback(async (associacao) => {
+    setCarregandoDetalhes(true);
+    try {
+      const [detalhesResult, membrosResult] = await Promise.allSettled([
+        buscarAssociacaoPorId(associacao.id),
+        listarMembrosDaAssociacao(associacao.id),
+      ]);
+
+      const membrosLista =
+        membrosResult.status === 'fulfilled' ? membrosResult.value.map(normalizarMembro) : [];
+      setMembros(membrosLista);
+
+      if (detalhesResult.status === 'fulfilled' && detalhesResult.value) {
+        setAssociacaoDetalhes(normalizarAssociacao(detalhesResult.value));
+      } else {
+        setAssociacaoDetalhes(associacao);
+      }
+
+      if (membrosResult.status === 'rejected') {
+        toast.error(traduzirErroAssociacao(membrosResult.reason));
+      }
+    } finally {
+      setCarregandoDetalhes(false);
+    }
   }, []);
+
+  const alterarCampo = (campo, valor) => {
+    const proximoValor = campo === 'cnpj' ? mascaraCnpj(valor) : valor;
+    setForm((prev) => ({ ...prev, [campo]: proximoValor }));
+    setErros((prev) => {
+      if (!prev[campo]) return prev;
+      const copia = { ...prev };
+      delete copia[campo];
+      return copia;
+    });
+  };
+
+  const alterarEndereco = (novoEndereco) => {
+    setForm((prev) => ({ ...prev, endereco: novoEndereco }));
+    setErros((prev) => {
+      const campos = ['cep', 'logradouro', 'numero', 'bairro', 'cidade', 'estado'];
+      let mudou = false;
+      const copia = { ...prev };
+      for (const campo of campos) {
+        if (copia[campo] && novoEndereco[campo] !== form.endereco[campo]) {
+          delete copia[campo];
+          mudou = true;
+        }
+      }
+      return mudou ? copia : prev;
+    });
+  };
 
   const validar = () => {
     const novosErros = {};
 
-    if (!form.nome.trim()) novosErros.nome = "Nome e obrigatorio.";
-    if (!form.cnpj.trim()) novosErros.cnpj = "CNPJ e obrigatorio.";
-    if (!form.logradouro.trim()) novosErros.logradouro = "Logradouro e obrigatorio.";
-    if (!form.bairro.trim()) novosErros.bairro = "Bairro e obrigatorio.";
-    if (!form.cidade.trim()) novosErros.cidade = "Cidade e obrigatoria.";
-    if (!form.estado.trim()) novosErros.estado = "Estado e obrigatorio.";
-    if (!form.cep.trim()) novosErros.cep = "CEP e obrigatorio.";
+    if (!form.nome.trim()) {
+      novosErros.nome = 'Informe o nome da associação.';
+    }
+
+    const cnpjDigitos = apenasDigitos(form.cnpj);
+    if (!cnpjDigitos) {
+      novosErros.cnpj = 'Informe o CNPJ.';
+    } else if (cnpjDigitos.length !== 14) {
+      novosErros.cnpj = 'CNPJ deve conter 14 dígitos.';
+    }
+
+    const errosEndereco = validarEndereco(form.endereco, { exigirNome: false });
+    Object.assign(novosErros, errosEndereco);
 
     setErros(novosErros);
     return Object.keys(novosErros).length === 0;
@@ -144,36 +298,41 @@ export function useGerenciarAssociacao() {
 
   const montarPayload = () => ({
     nome: form.nome.trim(),
-    cnpj: form.cnpj.trim(),
+    cnpj: mascaraCnpj(form.cnpj),
     endereco: {
-      logradouro: form.logradouro.trim(),
-      bairro: form.bairro.trim(),
-      cidade: form.cidade.trim(),
-      estado: form.estado.trim(),
-      cep: form.cep.trim(),
+      logradouro: montarLogradouroComNumero(form.endereco.logradouro, form.endereco.numero),
+      bairro: form.endereco.bairro.trim(),
+      cidade: form.endereco.cidade.trim(),
+      estado: form.endereco.estado.trim().toUpperCase(),
+      cep: mascaraCep(form.endereco.cep),
     },
   });
 
-  const abrirModal = (associacao = null) => {
-    if (associacao) {
-      setForm({
-        nome: associacao.nome || "",
-        cnpj: associacao.cnpj || "",
-        logradouro: associacao.endereco?.logradouro || "",
-        bairro: associacao.endereco?.bairro || "",
-        cidade: associacao.endereco?.cidade || "",
-        estado: associacao.endereco?.estado || "",
-        cep: associacao.endereco?.cep || "",
-      });
-      setEditandoId(associacao.id);
-    } else {
-      setForm(FORM_VAZIO);
-      setEditandoId(null);
-    }
-
+  const abrirModal = async (associacao = null) => {
     setErros({});
-    setErro("");
-    setModalAberto(true);
+    setColetorSelecionadoId('');
+
+    if (associacao) {
+      setEditandoId(associacao.id);
+      setForm({
+        nome: associacao.nome || '',
+        cnpj: mascaraCnpj(associacao.cnpj || ''),
+        endereco: {
+          ...ENDERECO_VAZIO,
+          ...normalizarEndereco(associacao.endereco),
+        },
+      });
+      setAssociacaoDetalhes(associacao);
+      setMembros([]);
+      setModalAberto(true);
+      await carregarMembrosEAtualizarAtiva(associacao);
+    } else {
+      setEditandoId(null);
+      setAssociacaoDetalhes(null);
+      setMembros([]);
+      setForm(FORM_VAZIO);
+      setModalAberto(true);
+    }
   };
 
   const fecharModal = () => {
@@ -181,184 +340,187 @@ export function useGerenciarAssociacao() {
     setForm(FORM_VAZIO);
     setErros({});
     setEditandoId(null);
-  };
-
-  const fecharDrawer = () => {
-    setDrawerAberto(false);
-    setAssociacaoAtiva(null);
-    setMembros([]);
-    setColetorSelecionadoId("");
-  };
-
-  const carregarMembros = async (associacaoId) => {
-    setCarregandoDetalhes(true);
-    try {
-      const lista = await listarMembrosDaAssociacao(associacaoId);
-      setMembros(lista.map(normalizarMembro));
-    } catch (error) {
-      setErro(normalizarErro(error));
-      setMembros([]);
-    } finally {
-      setCarregandoDetalhes(false);
-    }
+    setColetorSelecionadoId('');
   };
 
   const abrirDetalhes = async (associacao) => {
-    setAssociacaoAtiva(associacao);
-    setDrawerAberto(true);
-    setErro("");
+    setAssociacaoDetalhes(associacao);
     setMembros([]);
-    setColetorSelecionadoId("");
-    await carregarMembros(associacao.id);
+    setDetalhesAberto(true);
+    await carregarMembrosEAtualizarAtiva(associacao);
+  };
+
+  const fecharDetalhes = () => {
+    setDetalhesAberto(false);
+    setAssociacaoDetalhes(null);
+    setMembros([]);
   };
 
   const handleSalvar = async () => {
     if (!validar()) return;
 
     setSalvando(true);
-    setErro("");
-
     try {
       const payload = montarPayload();
       if (editandoId) {
         await atualizarAssociacao(editandoId, payload);
+        toast.success('Associação atualizada com sucesso!');
       } else {
         await criarAssociacao(payload);
+        toast.success('Associação cadastrada com sucesso!');
       }
 
       await carregarTudo();
       fecharModal();
     } catch (error) {
-      setErro(normalizarErro(error));
+      toast.error(traduzirErroAssociacao(error));
     } finally {
       setSalvando(false);
     }
   };
 
-  const handleDeletar = async (id) => {
-    const confirmou = window.confirm("Tem certeza que deseja excluir esta associacao?");
-    if (!confirmou) return;
+  const handleAtribuirColetor = async () => {
+    if (!editandoId || !coletorSelecionadoId) return;
 
+    setAtribuindo(true);
+    try {
+      await atribuirColetorAssociacao(editandoId, coletorSelecionadoId);
+      toast.success('Coletor vinculado à associação!');
+      setColetorSelecionadoId('');
+
+      const alvo = associacaoDetalhes || associacoes.find((item) => item.id === editandoId) || { id: editandoId };
+      await Promise.all([carregarMembrosEAtualizarAtiva(alvo), carregarTudo()]);
+    } catch (error) {
+      toast.error(traduzirErroAssociacao(error));
+    } finally {
+      setAtribuindo(false);
+    }
+  };
+
+  const solicitarExclusao = (associacao) => {
+    setParaExcluir(associacao);
+  };
+
+  const cancelarExclusao = () => {
+    if (removendoId) return;
+    setParaExcluir(null);
+  };
+
+  const confirmarExclusao = async () => {
+    if (!paraExcluir) return;
+
+    const id = paraExcluir.id;
     setRemovendoId(id);
-    setErro("");
 
     try {
       await deletarAssociacao(id);
       setAssociacoes((prev) => prev.filter((item) => item.id !== id));
-      if (associacaoAtiva?.id === id) {
-        fecharDrawer();
+      if (associacaoDetalhes?.id === id) {
+        fecharDetalhes();
       }
+      setParaExcluir(null);
+      toast.success('Associação excluída com sucesso!');
     } catch (error) {
-      setErro(normalizarErro(error));
+      toast.error(traduzirErroAssociacao(error));
     } finally {
-      setRemovendoId("");
-    }
-  };
-
-  const handleAtribuirColetor = async () => {
-    if (!associacaoAtiva?.id || !coletorSelecionadoId) return;
-
-    setAtribuindoId(coletorSelecionadoId);
-    setErro("");
-
-    try {
-      const retorno = await atribuirColetorAssociacao(associacaoAtiva.id, coletorSelecionadoId);
-      setAssociacaoAtiva((prev) =>
-        prev
-          ? {
-              ...prev,
-              totalColetores: Number(prev.totalColetores ?? 0) + 1,
-            }
-          : prev
-      );
-
-      setColetores((prev) =>
-        prev.map((coletor) =>
-          coletor.id === coletorSelecionadoId
-            ? {
-                ...coletor,
-                associacao: retorno?.associacao
-                  ? {
-                      id: retorno.associacao.id || associacaoAtiva.id,
-                      nome: retorno.associacao.nome || associacaoAtiva.nome,
-                      cnpj: retorno.associacao.cnpj || associacaoAtiva.cnpj,
-                    }
-                  : {
-                      id: associacaoAtiva.id,
-                      nome: associacaoAtiva.nome,
-                      cnpj: associacaoAtiva.cnpj,
-                    },
-              }
-            : coletor
-        )
-      );
-
-      await carregarMembros(associacaoAtiva.id);
-      setColetorSelecionadoId("");
-      await carregarTudo();
-    } catch (error) {
-      setErro(normalizarErro(error));
-    } finally {
-      setAtribuindoId("");
+      setRemovendoId(null);
     }
   };
 
   const associacoesFiltradas = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    if (!termo) return associacoes;
+    const termoDigitos = apenasDigitos(busca);
 
     return associacoes.filter((item) => {
-      const endereco = formatarEndereco(item.endereco).toLowerCase();
-      return [
+      if (situacao === 'ativas' && !item.ativa) return false;
+      if (situacao === 'inativas' && item.ativa) return false;
+      if (!termo) return true;
+
+      const camposTexto = [
         item.nome,
         item.cnpj,
-        endereco,
-        String(item.totalColetores),
-      ].some((valor) => String(valor || "").toLowerCase().includes(termo));
+        item.endereco?.logradouro,
+        item.endereco?.numero,
+        item.endereco?.bairro,
+        item.endereco?.cidade,
+        item.endereco?.estado,
+        item.endereco?.cep,
+        formatarCidadeUf(item.endereco),
+      ];
+
+      const bateTexto = camposTexto.some((valor) =>
+        String(valor ?? '').toLowerCase().includes(termo)
+      );
+      const bateDigitos =
+        termoDigitos.length > 0 && apenasDigitos(item.cnpj).includes(termoDigitos);
+
+      return bateTexto || bateDigitos;
     });
-  }, [associacoes, busca]);
+  }, [associacoes, busca, situacao]);
+
+  const totalPaginas = Math.max(1, Math.ceil(associacoesFiltradas.length / ITENS_POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas);
+
+  const associacoesPaginadas = useMemo(() => {
+    const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA;
+    return associacoesFiltradas.slice(inicio, inicio + ITENS_POR_PAGINA);
+  }, [associacoesFiltradas, paginaAtual]);
+
+  const coletoresDisponiveis = useMemo(() => {
+    if (!editandoId) return coletores;
+    return coletores.filter((coletor) => coletor.associacao?.id !== editandoId);
+  }, [coletores, editandoId]);
 
   const stats = useMemo(
     () => ({
       totalAssociacoes: associacoes.length,
       totalColetores: coletores.length,
-      associacoesComColetores: associacoes.filter((item) => item.totalColetores > 0).length,
-      membrosCarregados: membros.length,
+      associacoesAtivas: associacoes.filter((item) => item.ativa).length,
     }),
-    [associacoes, coletores.length, membros.length]
+    [associacoes, coletores.length]
   );
 
   return {
     associacoes,
     associacoesFiltradas,
+    associacoesPaginadas,
     coletores,
+    coletoresDisponiveis,
     membros,
-    associacaoAtiva,
+    associacaoDetalhes,
     modalAberto,
-    drawerAberto,
+    detalhesAberto,
     form,
-    setForm,
     erros,
     editandoId,
-    abrirModal,
-    fecharModal,
-    abrirDetalhes,
-    fecharDrawer,
-    handleSalvar,
-    handleDeletar,
-    handleAtribuirColetor,
     carregando,
     carregandoDetalhes,
     salvando,
     removendoId,
-    atribuindoId,
+    paraExcluir,
+    atribuindo,
     coletorSelecionadoId,
     setColetorSelecionadoId,
     erro,
-    setErro,
     busca,
     setBusca,
+    situacao,
+    setSituacao,
+    pagina: paginaAtual,
+    totalPaginas,
+    setPagina,
     stats,
+    alterarCampo,
+    alterarEndereco,
+    abrirModal,
+    fecharModal,
+    abrirDetalhes,
+    fecharDetalhes,
+    handleSalvar,
+    handleAtribuirColetor,
+    solicitarExclusao,
+    cancelarExclusao,
+    confirmarExclusao,
     recarregar: carregarTudo,
   };
 }

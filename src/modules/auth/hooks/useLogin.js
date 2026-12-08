@@ -54,7 +54,7 @@ export function useLogin() {
           throw new Error("Token não retornado pelo servidor.");
         }
 
-        localStorage.setItem('token', token);
+        localStorage.setItem('ecoCicloToken', token);
         
         const meResponse = await api.get('/api/usuarios/me');
         const userData = meResponse.data;
