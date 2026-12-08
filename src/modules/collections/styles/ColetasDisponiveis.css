@@ -137,16 +137,21 @@
   color: var(--color-text);
 }
 
-.cd-detalhe__telefone {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-}
 
 .cd-detalhe__foto {
   width: 100%;
   max-height: 260px;
   object-fit: cover;
   border-radius: var(--radius-md);
+}
+
+@media (max-width: 768px) {
+  .cd-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cd-filtros,
+  .cd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

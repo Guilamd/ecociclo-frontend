@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { api } from '../../../shared/services/api';
+import { registrarAgendamento } from '../services/agendamentosDoDoador';
 import { supabase } from '../../../shared/services/supabase';
 import { useAuth } from '../../../context/AuthContext';
 import { ENDERECO_VAZIO, inicioDoPerfil, validarEndereco } from '../../../shared/components';
@@ -479,12 +480,13 @@ export default function useAgendarDoacao() {
         },
       };
 
-      await api.post('/api/agendamentos', payload);
+      const { data } = await api.post('/api/agendamentos', payload);
+      registrarAgendamento(data);
       toast.success('Coleta agendada!');
       navigate('/historico');
       return true;
-    } catch {
-      toast.error('Ocorreu um erro ao agendar a coleta. Tente novamente.');
+    } catch (erro) {
+      toast.error(erro?.response?.data?.message || 'Ocorreu um erro ao agendar a coleta. Tente novamente.');
       return false;
     } finally {
       setLoading(false);

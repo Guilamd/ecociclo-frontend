@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { api } from '../../../shared/services/api';
+import { listarDoDoador } from '../../collections/services/agendamentosDoDoador';
 
 export function extrairPrimeiroNome(nomeCompleto) {
   const limpo = String(nomeCompleto ?? '').trim();
@@ -98,23 +99,6 @@ export function normalizarColetaRecente(agendamento, index = 0) {
   };
 }
 
-function filtrarAgendamentosDoDoador(lista, userId) {
-  if (!Array.isArray(lista)) return [];
-  if (!userId) return lista;
-
-  const algumTemDoadorId = lista.some(
-    (item) => item?.doadorId !== undefined || item?.doador?.id !== undefined
-  );
-
-  if (!algumTemDoadorId) {
-    return lista;
-  }
-
-  return lista.filter(
-    (item) => String(item?.doadorId ?? item?.doador?.id) === String(userId)
-  );
-}
-
 export function useDashboard() {
   const { user, refreshUser } = useAuth();
   const [usuarioPerfil, setUsuarioPerfil] = useState(null);
@@ -141,17 +125,11 @@ export function useDashboard() {
       setError('');
 
       try {
-        const [respostaUsuario, respostaAgendamentos] = await Promise.all([
-          api.get('/api/usuarios/me').catch(() => null),
-          api.get('/api/agendamentos'),
-        ]);
+        const respostaUsuario = await api.get('/api/usuarios/me').catch(() => null);
 
         const usuarioAtual = respostaUsuario?.data || user || {};
         const pontos = extrairPontos(usuarioAtual);
-        const agendamentosDoDoador = filtrarAgendamentosDoDoador(
-          respostaAgendamentos?.data,
-          user.id
-        );
+        const agendamentosDoDoador = listarDoDoador(user.id);
         const normalizadosOrdenados = agendamentosDoDoador
           .map((item, idx) => normalizarColetaRecente(item, idx))
           .sort((a, b) => b.timestamp - a.timestamp);

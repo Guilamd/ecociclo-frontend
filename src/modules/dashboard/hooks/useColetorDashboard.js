@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import { api } from "../../../shared/services/api";
 import { useHistoricoColetor } from "../../collections/hooks/useHistoricoColetor";
-import { lerRecusadas } from "../../collections/hooks/useColetasDisponiveis";
 
 const LIMITE_RECENTES = 5;
 
@@ -10,19 +9,15 @@ export function useColetorDashboard() {
   const { user } = useAuth();
   const historico = useHistoricoColetor();
   const [disponiveis, setDisponiveis] = useState(0);
-  const userId = user?.id;
 
+  // O back já esconde de /pendentes as coletas que este coletor recusou.
   const contarDisponiveis = useCallback(
     () =>
       api
         .get("/api/agendamentos/pendentes")
-        .then((resposta) => {
-          const recusadas = lerRecusadas(userId);
-          const pendentes = Array.isArray(resposta.data) ? resposta.data : [];
-          setDisponiveis(pendentes.filter((c) => !recusadas.includes(String(c.id))).length);
-        })
+        .then((resposta) => setDisponiveis(Array.isArray(resposta.data) ? resposta.data.length : 0))
         .catch(() => setDisponiveis(0)),
-    [userId]
+    []
   );
 
   useEffect(() => {

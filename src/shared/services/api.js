@@ -30,16 +30,29 @@ api.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
-// 3. Interceptor de resposta para tratar sessão expirada (401 / 403)
+// O back responde erros no formato ProblemDetail: a mensagem vem em `detail`
+// e os erros de validação em `errors`. Copia para `message`, que é o que as telas leem.
+export function normalizarErro(data) {
+  if (!data || typeof data !== 'object' || data.message) return data;
+  const primeiroErroDeCampo = data.errors && Object.values(data.errors)[0];
+  const message = primeiroErroDeCampo || data.detail;
+  return message ? { ...data, message } : data;
+}
+
+// 3. Interceptor de resposta: só o 401 encerra a sessão. O 403 é falta de permissão
+// para um recurso específico e não deve deslogar o usuário.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response) {
+      error.response.data = normalizarErro(error.response.data);
+    }
+
     const status = error.response?.status;
-    const isAuthError = status === 401 || status === 403;
     const isLoginRequest = error.config?.url?.includes('/login');
     const isLoginPage = window.location.pathname === '/login';
 
-    if (isAuthError && !isLoginRequest && !isLoginPage) {
+    if (status === 401 && !isLoginRequest && !isLoginPage) {
       localStorage.removeItem('ecoCicloToken');
       localStorage.removeItem('ecoCicloUser');
       toast.error('Sua sessão expirou. Entre novamente.');

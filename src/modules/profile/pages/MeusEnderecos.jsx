@@ -38,7 +38,7 @@ export default function MeusEnderecos() {
   };
 
   const enviar = async () => {
-    const encontrados = validarEndereco(edicao.valor, { exigirNome: false });
+    const encontrados = validarEndereco(edicao.valor);
     setErros(encontrados);
     if (Object.keys(encontrados).length > 0) return;
     if (await salvar(edicao.valor, edicao.id)) setEdicao(null);
@@ -79,6 +79,7 @@ export default function MeusEnderecos() {
                 <MapPin size={20} />
               </span>
               <div className="me-card__info">
+                {endereco.nome && <span className="me-card__nome">{endereco.nome}</span>}
                 <strong>
                   {endereco.logradouro}
                   {endereco.numero ? `, ${endereco.numero}` : ""}
@@ -128,7 +129,6 @@ export default function MeusEnderecos() {
         {edicao && (
           <EnderecoForm
             idPrefix="meu-endereco"
-            showNome={false}
             value={edicao.valor}
             onChange={(valor) => setEdicao((atual) => ({ ...atual, valor }))}
             errors={erros}

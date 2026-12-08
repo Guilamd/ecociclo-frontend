@@ -65,35 +65,25 @@
   border-radius: var(--radius-md);
 }
 
-.dc-coletor {
+.dc-aviso {
   display: flex;
-  align-items: center;
   gap: var(--space-3);
+  background: var(--color-info-soft);
+  border-color: transparent;
+  color: var(--color-info);
+}
+
+.dc-aviso svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.dc-aviso p {
   font-size: var(--text-sm);
-}
-
-.dc-coletor__icone {
-  display: inline-flex;
-  padding: 10px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-strong);
-}
-
-.dc-coletor strong {
-  display: block;
   color: var(--color-text);
 }
 
-.dc-coletor__telefone {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-}
-
-.dc-vazio,
-.dc-modal-texto {
+.dc-vazio {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);

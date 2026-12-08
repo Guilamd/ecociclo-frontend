@@ -30,6 +30,7 @@ export default function MinhasAvaliacoes() {
     avaliacoes,
     avaliacoesFiltradas,
     resumo,
+    detalhesIndisponiveis,
     loading,
     error,
     recarregar,
@@ -84,13 +85,19 @@ export default function MinhasAvaliacoes() {
               />
               <StatCard
                 icon={<MessageSquare size={20} />}
-                value={resumo.comentarios}
+                value={resumo.comentarios ?? "—"}
                 label="Com comentário"
                 tone="blue"
               />
             </section>
 
-            {avaliacoes.length === 0 ? (
+            {detalhesIndisponiveis ? (
+              <EmptyState
+                icon={<MessageSquare size={24} />}
+                title="Comentários indisponíveis"
+                description="Por enquanto o sistema mostra só a sua nota média e o total de avaliações recebidas."
+              />
+            ) : avaliacoes.length === 0 ? (
               <EmptyState
                 icon={<Star size={24} />}
                 title="Nenhuma avaliação recebida ainda"

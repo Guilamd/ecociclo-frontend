@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
 import { api } from '../../../shared/services/api';
+import { listarDoDoador } from '../../collections/services/agendamentosDoDoador';
 import { gerarIniciais, normalizarPerfil } from './useProfilePage';
 
 export function formatarTelefone(valor = '') {
@@ -92,28 +93,15 @@ export function traduzirErroPerfil(err, fallback = 'Não foi possível salvar as
 
 async function buscarAgendamentosParaExclusao(userId, perfilCodigo) {
   if (perfilCodigo === 'COLETOR') {
-    const rotas = [
-      `/api/agendamentos/coletor/${userId}`,
-      `/api/agendamentos?coletorId=${userId}`,
-      '/api/agendamentos',
-    ];
-    for (const rota of rotas) {
-      try {
-        const res = await api.get(rota);
-        if (Array.isArray(res.data)) return res.data;
-      } catch {
-        // Tenta a próxima rota.
-      }
+    try {
+      const res = await api.get(`/api/agendamentos/coletor/${userId}`);
+      return Array.isArray(res.data) ? res.data : [];
+    } catch {
+      return [];
     }
-    return [];
   }
 
-  try {
-    const res = await api.get('/api/agendamentos');
-    return Array.isArray(res.data) ? res.data : [];
-  } catch {
-    return [];
-  }
+  return listarDoDoador(userId);
 }
 
 export function useEditarPerfil() {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'react-hot-toast';
-import { api } from '../api';
+import { api, normalizarErro } from '../api';
 
 vi.mock('react-hot-toast', () => ({
   toast: {
@@ -41,7 +41,8 @@ describe('api interceptors', () => {
     expect(capturedHeaders.Authorization).toBe('Bearer token-valido');
   });
 
-  it.each([401, 403])('limpa sessão, exibe toast e redireciona em erro %i fora do login', async (status) => {
+  it('limpa sessão, exibe toast e redireciona em erro 401 fora do login', async () => {
+    const status = 401;
     localStorage.setItem('ecoCicloToken', 'token-expirado');
     localStorage.setItem('ecoCicloUser', JSON.stringify({ nome: 'Maria' }));
 
@@ -97,14 +98,14 @@ describe('api interceptors', () => {
     expect(replaceMock).not.toHaveBeenCalled();
   });
 
-  it('não limpa sessão em erros diferentes de 401/403 (ex: 500)', async () => {
+  it.each([403, 500])('não limpa sessão em erro %i (sem permissão ou falha do servidor)', async (status) => {
     localStorage.setItem('ecoCicloToken', 'token-atual');
     localStorage.setItem('ecoCicloUser', JSON.stringify({ nome: 'Maria' }));
 
     api.defaults.adapter = async (config) => {
       const error = new Error('Server error');
       error.config = config;
-      error.response = { status: 500 };
+      error.response = { status };
       throw error;
     };
 
@@ -114,5 +115,33 @@ describe('api interceptors', () => {
     expect(localStorage.getItem('ecoCicloUser')).not.toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
     expect(replaceMock).not.toHaveBeenCalled();
+  });
+
+  it('copia o detail do erro do back para message', async () => {
+    api.defaults.adapter = async (config) => {
+      const error = new Error('Conflito');
+      error.config = config;
+      error.response = { status: 409, data: { title: 'Conflito de estado', detail: 'Só é possível aceitar agendamentos pendentes' } };
+      throw error;
+    };
+
+    const erro = await api.put('/api/agendamentos/1/aceitar').catch((e) => e);
+    expect(erro.response.data.message).toBe('Só é possível aceitar agendamentos pendentes');
+  });
+});
+
+describe('normalizarErro', () => {
+  it('usa o primeiro erro de campo nos erros de validação', () => {
+    const data = { detail: 'Os dados enviados são inválidos.', errors: { nota: 'deve ser menor ou igual a 5' } };
+    expect(normalizarErro(data).message).toBe('deve ser menor ou igual a 5');
+  });
+
+  it('mantém a message quando ela já existe', () => {
+    expect(normalizarErro({ message: 'original', detail: 'outro' }).message).toBe('original');
+  });
+
+  it('não quebra com corpo vazio ou texto', () => {
+    expect(normalizarErro(undefined)).toBeUndefined();
+    expect(normalizarErro('erro')).toBe('erro');
   });
 });

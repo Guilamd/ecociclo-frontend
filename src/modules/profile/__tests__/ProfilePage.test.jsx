@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from '../../../context/AuthContext';
 import { api } from '../../../shared/services/api';
-import { listarAvaliacoes } from '../../feedback/services/avaliacaoService';
 import ProfilePage from '../pages/ProfilePage';
 
 const mockNavigate = vi.fn();
@@ -22,10 +21,6 @@ vi.mock('../../../shared/services/api', () => ({
   api: {
     get: vi.fn(),
   },
-}));
-
-vi.mock('../../feedback/services/avaliacaoService', () => ({
-  listarAvaliacoes: vi.fn(),
 }));
 
 function renderProfilePage(user) {
@@ -86,28 +81,12 @@ describe('ProfilePage (ref-perfil-e-editar)', () => {
       telefone: '74988887777',
       perfil: 'COLETOR',
       associacao: { id: 'assoc-1', nome: 'Coop Irecê' },
+      avaliacaoMedia: 4.5,
+      totalAvaliacoes: 2,
+      totalColetasConcluidas: 2,
     };
 
-    api.get.mockImplementation((url) => {
-      if (url === '/api/usuarios/me') {
-        return Promise.resolve({ data: coletor });
-      }
-      if (url.includes('/api/agendamentos')) {
-        return Promise.resolve({
-          data: [
-            { id: 'ag-1', coletorId: 'coletor-1', status: 'CONCLUIDO' },
-            { id: 'ag-2', coletorId: 'coletor-1', status: 'CONCLUIDO' },
-            { id: 'ag-3', coletorId: 'coletor-1', status: 'PENDENTE' },
-          ],
-        });
-      }
-      return Promise.resolve({ data: [] });
-    });
-
-    listarAvaliacoes.mockResolvedValue([
-      { id: 'av-1', coletorId: 'coletor-1', nota: 5, comentario: 'Excelente atendimento', data: '2026-11-20' },
-      { id: 'av-2', coletorId: 'coletor-1', nota: 4, comentario: 'Pontual', data: '2026-11-18' },
-    ]);
+    api.get.mockResolvedValue({ data: coletor });
 
     renderProfilePage(coletor);
 

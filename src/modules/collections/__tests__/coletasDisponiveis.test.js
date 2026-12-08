@@ -7,15 +7,14 @@ const coleta = (id, nome, dataColeta, extra = {}) => ({
   id,
   dataColeta,
   doacao: { nome },
-  doador: { nome: 'Maria' },
-  endereco: { bairro: 'Centro', cidade: 'Irecê' },
+  endereco: { logradouro: 'Rua A', bairro: 'Centro', cidade: 'Irecê' },
   ...extra,
 });
 
 const coletas = [
   coleta('a', 'Vidro', '2026-12-20T09:00:00'),
-  coleta('b', 'Plástico', '2026-12-03T15:00:00', { endereco: { bairro: 'São José', cidade: 'Irecê' } }),
-  coleta('c', 'Eletrônicos', '2026-12-08T10:00:00', { doador: { nome: 'João' } }),
+  coleta('b', 'Plástico', '2026-12-03T15:00:00', { endereco: { logradouro: 'Rua A', bairro: 'São José', cidade: 'Irecê' } }),
+  coleta('c', 'Eletrônicos', '2026-12-08T10:00:00', { endereco: { logradouro: 'Avenida João Durval', bairro: 'Centro', cidade: 'Irecê' } }),
   coleta('d', 'Plástico', null),
 ];
 
@@ -60,8 +59,8 @@ describe('filtrarDisponiveis', () => {
     expect(ids(filtrarDisponiveis(coletas, { busca: 'sao jose' }, hoje))).toEqual(['b']);
   });
 
-  it('busca por nome do doador', () => {
-    expect(ids(filtrarDisponiveis(coletas, { busca: 'joão' }, hoje))).toEqual(['c']);
+  it('busca pelo logradouro', () => {
+    expect(ids(filtrarDisponiveis(coletas, { busca: 'avenida joao' }, hoje))).toEqual(['c']);
   });
 
   it('combina material e busca', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import { listarAvaliacoes } from "../services/avaliacaoService";
+import { api } from "../../../shared/services/api";
 
 function formatarData(valor) {
   if (!valor) return "Data não informada";
@@ -60,6 +61,7 @@ export function useMinhasAvaliacoes() {
   const [avaliacoes, setAvaliacoes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [resumoDoPerfil, setResumoDoPerfil] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const recarregar = () => setReloadKey((valor) => valor + 1);
@@ -93,8 +95,22 @@ export function useMinhasAvaliacoes() {
         }
       } catch (erro) {
         if (!ativo) return;
-        setError(traduzirErroListagem(erro));
         setAvaliacoes([]);
+
+        // A lista de avaliações é restrita ao administrador. Para o coletor, o back
+        // entrega só a média e o total no /me.
+        if (erro?.response?.status === 403) {
+          const me = await api.get("/api/usuarios/me").catch(() => null);
+          if (!ativo) return;
+          setResumoDoPerfil({
+            total: Number(me?.data?.totalAvaliacoes || 0),
+            media: Number(me?.data?.avaliacaoMedia || 0),
+            comentarios: null,
+          });
+          return;
+        }
+
+        setError(traduzirErroListagem(erro));
       } finally {
         if (ativo) {
           setLoading(false);
@@ -123,7 +139,7 @@ export function useMinhasAvaliacoes() {
     });
   }, [avaliacoes, filtroAtivo]);
 
-  const resumo = useMemo(() => {
+  const resumoDaLista = useMemo(() => {
     const total = avaliacoes.length;
     const media = total > 0 ? avaliacoes.reduce((acc, item) => acc + item.nota, 0) / total : 0;
 
@@ -134,12 +150,15 @@ export function useMinhasAvaliacoes() {
     };
   }, [avaliacoes]);
 
+  const resumo = resumoDoPerfil ?? resumoDaLista;
+
   return {
     filtroAtivo,
     setFiltroAtivo,
     avaliacoes,
     avaliacoesFiltradas,
     resumo,
+    detalhesIndisponiveis: resumoDoPerfil !== null,
     loading,
     error,
     recarregar,
