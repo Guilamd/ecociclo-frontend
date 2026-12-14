@@ -15,7 +15,9 @@ function Login() {
     validarEmail,
     validarSenha,
     handleLoginSubmit,
-    loading
+    loading,
+    loginErro,
+    setLoginErro
   } = useLogin();
 
   const handleLogin = async () => {
@@ -61,6 +63,17 @@ function Login() {
           <p className="ln-subtitle">Acesse sua conta para continuar</p>
 
           <div className="ln-fields-card">
+            {loginErro && (
+              <div className="ln-alerta" role="alert">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{loginErro}</span>
+              </div>
+            )}
+
             {/* Email */}
             <div className={`ln-field ${emailErro ? "ln-field--erro" : ""}`}>
               <label htmlFor="email">
@@ -71,10 +84,10 @@ function Login() {
                 id="email"
                 placeholder="seu@email.com"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); validarEmail(e.target.value); }}
+                onChange={(e) => { setEmail(e.target.value); validarEmail(e.target.value); setLoginErro(""); }}
                 onBlur={() => validarEmail(email)}
                 onKeyDown={handleKeyDown}
-                className={emailErro ? "input-erro" : ""}
+                className={emailErro || loginErro ? "input-erro" : ""}
                 autoComplete="off"
               />
               {emailErro && <span className="ln-erro">{emailErro}</span>}
@@ -98,10 +111,10 @@ function Login() {
                   id="senha"
                   placeholder="Mínimo 6 caracteres"
                   value={senha}
-                  onChange={(e) => { setSenha(e.target.value); validarSenha(e.target.value); }}
+                  onChange={(e) => { setSenha(e.target.value); validarSenha(e.target.value); setLoginErro(""); }}
                   onBlur={() => validarSenha(senha)}
                   onKeyDown={handleKeyDown}
-                  className={senhaErro ? "input-erro" : ""}
+                  className={senhaErro || loginErro ? "input-erro" : ""}
                   autoComplete="new-password"
                 />
                 <button
@@ -194,6 +207,17 @@ function Login() {
           <p className="ln-subtitle">Acesse sua conta para continuar</p>
 
           <div className="ln-form-card">
+            {loginErro && (
+              <div className="ln-alerta" role="alert">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{loginErro}</span>
+              </div>
+            )}
+
             {/* Email */}
             <div className={`ln-field ${emailErro ? "ln-field--erro" : ""}`}>
               <label htmlFor="email2">
@@ -204,10 +228,10 @@ function Login() {
                 id="email2"
                 placeholder="seu@email.com"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); validarEmail(e.target.value); }}
+                onChange={(e) => { setEmail(e.target.value); validarEmail(e.target.value); setLoginErro(""); }}
                 onBlur={() => validarEmail(email)}
                 onKeyDown={handleKeyDown}
-                className={emailErro ? "input-erro" : ""}
+                className={emailErro || loginErro ? "input-erro" : ""}
                 autoComplete="off"
               />
               {emailErro && <span className="ln-erro">{emailErro}</span>}
@@ -229,10 +253,10 @@ function Login() {
                   id="senha2"
                   placeholder="Mínimo 6 caracteres"
                   value={senha}
-                  onChange={(e) => { setSenha(e.target.value); validarSenha(e.target.value); }}
+                  onChange={(e) => { setSenha(e.target.value); validarSenha(e.target.value); setLoginErro(""); }}
                   onBlur={() => validarSenha(senha)}
                   onKeyDown={handleKeyDown}
-                  className={senhaErro ? "input-erro" : ""}
+                  className={senhaErro || loginErro ? "input-erro" : ""}
                   autoComplete="new-password"
                 />
                 <button
