@@ -2,13 +2,14 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast'; // 1. Importação adicionada aqui
 
 import { Dashboard } from './modules/dashboard/pages/Dashboard.jsx';
-import { ColetorDashboard }  from './modules/dashboard/pages/ColetorDashboard.jsx';
+import { ColetorDashboard } from './modules/dashboard/pages/ColetorDashboard.jsx';
 import Login from './modules/auth/pages/login.jsx';
 import CriarConta from './modules/auth/pages/CriarConta.jsx';
 import ProfilePage from './modules/profile/pages/ProfilePage.jsx';
 import AvaliarColetor from './modules/feedback/pages/Avaliarcoletor.jsx';
 import RecuperarSenha from './modules/auth/pages/RecuperarSenha.jsx';
 import EditarPerfil from './modules/profile/pages/EditarPerfil.jsx';
+import AlterarSenha from './modules/profile/pages/AlterarSenha.jsx';
 import AgendarDoacao from './modules/collections/pages/AgendarDoacao.jsx';
 import MinhasAvaliacoes from './modules/feedback/pages/MinhasAvaliacoes.jsx';
 import Recompensas from './modules/rewards/pages/Recompensas.jsx';
@@ -45,6 +46,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/editar-perfil" element={<EditarPerfil />} />
+          <Route path="/alterar-senha" element={<AlterarSenha />} />
           <Route path="/meus-enderecos" element={<MeusEnderecos />} />
           <Route path="/novo-endereco" element={<Navigate to="/meus-enderecos" replace />} />
         </Route>
