@@ -87,7 +87,7 @@ function ProfilePage() {
                 <button
                   type="button"
                   className="profile-settings-item"
-                  onClick={() => navigate('/recuperar-senha')}
+                  onClick={() => navigate('/alterar-senha')}
                 >
                   <span className="profile-settings-item__left">
                     <span className="profile-settings-item__icon" aria-hidden="true">

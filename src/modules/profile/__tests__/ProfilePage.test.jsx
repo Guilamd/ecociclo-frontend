@@ -143,7 +143,7 @@ describe('ProfilePage (ref-perfil-e-editar)', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/meus-enderecos');
 
     await user.click(screen.getByRole('button', { name: /alterar senha/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/recuperar-senha');
+    expect(mockNavigate).toHaveBeenCalledWith('/alterar-senha');
 
     const switchBtn = screen.getByRole('switch', { name: /ativar ou desativar notificações/i });
     expect(switchBtn).toHaveAttribute('aria-checked', 'true');
