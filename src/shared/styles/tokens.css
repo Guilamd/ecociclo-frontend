@@ -55,4 +55,6 @@
   --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.12);
 
   --sidebar-width: 236px;
+
+  --content-gutter: 102px;
 }
