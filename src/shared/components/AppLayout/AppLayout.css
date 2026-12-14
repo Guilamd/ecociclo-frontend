@@ -11,13 +11,18 @@
   flex: 1;
   min-width: 0;
   width: 100%;
-  max-width: 1200px;
-  padding: var(--space-6) 40px;
+  padding: var(--space-6) var(--content-gutter);
 }
 
 .app-layout__content--full-width {
-  max-width: none;
   background: var(--color-bg);
+}
+
+/* telas menores: 102px de cada lado espremeria demais o conteúdo */
+@media (max-width: 1280px) {
+  .app-layout__content {
+    padding: var(--space-6) 48px;
+  }
 }
 
 @media (max-width: 1024px) {
