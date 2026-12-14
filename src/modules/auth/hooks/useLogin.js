@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import { api } from "../../../shared/services/api";
-import { toast } from "react-hot-toast"; 
 
 export function useLogin() {
   const { login } = useAuth();
@@ -11,6 +10,7 @@ export function useLogin() {
   const [emailErro, setEmailErro] = useState("");
   const [senhaErro, setSenhaErro] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loginErro, setLoginErro] = useState("");
 
   const validarEmail = (valor) => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -42,6 +42,7 @@ export function useLogin() {
   const handleLoginSubmit = async () => {
     if (validarEmail(email) && validarSenha(senha)) {
       setLoading(true);
+      setLoginErro("");
       try {
         const loginResponse = await api.post('/api/usuarios/login', { 
           email, 
@@ -68,9 +69,7 @@ export function useLogin() {
       } catch (error) {
         console.error("Erro no login:", error);
         const mensagemErro = error.response?.data?.message || 'E-mail ou senha incorretos.';
-        
-        
-        toast.error(mensagemErro);
+        setLoginErro(mensagemErro);
         
         setLoading(false);
         return false;
@@ -91,6 +90,8 @@ export function useLogin() {
     validarEmail,
     validarSenha,
     handleLoginSubmit,
-    loading
+    loading,
+    loginErro,
+    setLoginErro
   };
 }
